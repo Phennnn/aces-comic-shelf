@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ace's Comic Shelf</title>
+<style>
+  html,body{margin:0;height:100%;background:#06060a;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#efe6d6}
+  canvas{display:block;touch-action:none}
+  nav{position:fixed;top:22px;left:28px;display:flex;gap:22px;font-size:13px;opacity:.75}
+  nav a{color:inherit;text-decoration:none}
+  #title{position:fixed;left:6vw;bottom:9vh;line-height:.95;pointer-events:none;transition:opacity .5s}
+  #title b{display:block;font:400 clamp(64px,11vw,148px)/.9 Impact,"Arial Narrow Bold","Arial Black",sans-serif;text-transform:uppercase;letter-spacing:.01em;color:#ffcf8a;text-shadow:0 0 40px rgba(255,180,100,.25)}
+  #title span{display:block;margin-top:.3em;font-size:clamp(22px,3.2vw,40px);font-weight:300;letter-spacing:.32em;text-transform:uppercase;opacity:.85}
+  #caption{position:fixed;left:50%;bottom:6vh;transform:translateX(-50%);min-width:260px;max-width:80vw;opacity:0;transition:opacity .3s;pointer-events:none}
+  #caption h3{margin:0 0 4px;font-size:15px;font-weight:600}
+  #caption p{margin:0;font-size:12.5px;opacity:.7}
+  #hint{position:fixed;left:50%;bottom:3.5vh;transform:translateX(-50%);font-size:12px;opacity:.65;transition:opacity .4s;pointer-events:none;white-space:nowrap}
+  #back{position:fixed;top:18px;right:24px;background:rgba(239,230,214,.08);color:inherit;border:1px solid rgba(239,230,214,.25);border-radius:99px;padding:8px 16px;font:inherit;font-size:13px;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .4s}
+  body.open #title,body.open #caption{opacity:0!important}
+  body.open #hint{opacity:.6}
+  body.open #back{opacity:1;pointer-events:auto}
+</style>
+</head>
+<body>
+<nav><a href="#">About</a><a href="#">Contact</a><a href="#" id="sound" aria-pressed="true">Sound on</a></nav>
+<div id="title"><b>Ace's</b><span>Comic Shelf</span></div>
+<div id="caption"><h3></h3><p></p></div>
+<div id="hint">Drag to look around · scroll to zoom · click a comic to take it out</div>
+<button id="back">Put it back</button>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
+
+// ---- Your comics live in comics.json (cover image, spine colours, owned/wishlist). ----
+const COMICS = await fetch('comics.json').then(r => r.json()); // owned → top shelf, wishlist → bottom
+// Spine size from the real book: page count sets thickness, compact editions are shorter.
+// Keep in sync with spine_size() in build_room.py (it bakes these books' shadows).
+const spineSize = c => c.format === 'compact' ? [0.08 + c.pages * 0.00035, 0.8, 0.55] : [0.08 + c.pages * 0.00035, 0.96, 0.66];
+
+// ---------- helpers ----------
+const rand = seed => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
+const tex = c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+const wrap = (ctx, text, x, y, maxW, lh) => {
+  let line = '';
+  for (const word of text.split(' ')) {
+    if (ctx.measureText(line + word).width > maxW && line) { ctx.fillText(line, x, y); line = ''; y += lh; }
+    line += word + ' ';
+  }
+  ctx.fillText(line, x, y);
+  return y;
+};
+const fitFont = (ctx, text, weight, family, maxW, maxSize) => {
+  let s = maxSize; do ctx.font = `${weight} ${s}px ${family}`; while (ctx.measureText(text).width > maxW && --s > 8);
+};
+
+// ---------- art: covers are real images; spines and inside pages are drawn ----------
+function spineTex(c, w, h) {
+  const W = Math.round(1024 * w / h), H = 1024, [cv, x] = canvas(W, H); // canvas matches the spine's shape
+  x.fillStyle = c.spine; x.fillRect(0, 0, W, H);
+  const g = x.createLinearGradient(0, 0, W, 0);
+  g.addColorStop(0, 'rgba(0,0,0,.35)'); g.addColorStop(.25, 'rgba(255,255,255,.08)'); g.addColorStop(1, 'rgba(0,0,0,.4)');
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  // publisher box at the top, like the real thing
+  const pub = c.publisher.toUpperCase(), red = pub === 'MARVEL';
+  x.fillStyle = red ? '#e62429' : '#0476f2'; x.fillRect(W * 0.12, 24, W * 0.76, 64);
+  x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  fitFont(x, pub, 900, '"Arial Black", sans-serif', W * 0.66, 40); x.fillText(pub, W / 2, 57);
+  // title runs down the spine
+  x.save(); x.translate(W / 2, 120); x.rotate(Math.PI / 2); x.textAlign = 'left';
+  fitFont(x, c.title.toUpperCase(), 400, 'Impact, "Arial Black", sans-serif', H - 260, W * 0.62);
+  x.fillStyle = c.ink; x.fillText(c.title.toUpperCase(), 0, 0); x.restore();
+  x.fillStyle = c.ink; x.globalAlpha = 0.7; x.fillRect(W * 0.3, H - 70, W * 0.4, 6); x.globalAlpha = 1;
+  if (c.status === 'wishlist') {                          // locked: drained of colour, padlock at the foot
+    x.globalCompositeOperation = 'saturation'; x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
+    x.globalCompositeOperation = 'multiply'; x.fillStyle = '#b0b0b0'; x.fillRect(0, 0, W, H);
+    x.globalCompositeOperation = 'source-over';
+    const s = Math.min(W * 0.5, 60), lx = W / 2, ly = H - 150;
+    x.strokeStyle = x.fillStyle = '#e8c07a'; x.lineWidth = s * 0.14;
+    x.beginPath(); x.arc(lx, ly - s * 0.45, s * 0.32, Math.PI, 0); x.lineTo(lx + s * 0.32, ly - s * 0.2); x.moveTo(lx - s * 0.32, ly - s * 0.2); x.lineTo(lx - s * 0.32, ly - s * 0.45); x.stroke();
+    x.fillRect(lx - s / 2, ly - s * 0.2, s, s * 0.75);
+  }
+  return tex(cv);
+}
+function fillerSpineTex(r) { // anonymous comics for the bottom shelf: colour, publisher box, blocky "title"
+  const [cv, x] = canvas(128, 1024);
+  x.fillStyle = ['#7a1f1f', '#1f3a7a', '#1c5c3a', '#6b4a12', '#3b2a5c', '#2a2a2e', '#8a5a1a', '#5c1c3c'][Math.floor(r() * 8)];
+  x.fillRect(0, 0, 128, 1024);
+  const g = x.createLinearGradient(0, 0, 128, 0);
+  g.addColorStop(0, 'rgba(0,0,0,.35)'); g.addColorStop(.25, 'rgba(255,255,255,.08)'); g.addColorStop(1, 'rgba(0,0,0,.4)');
+  x.fillStyle = g; x.fillRect(0, 0, 128, 1024);
+  x.fillStyle = r() > 0.5 ? '#c8262b' : '#e9e0cf'; x.fillRect(16, 24, 96, 56);
+  x.fillStyle = 'rgba(239,230,214,.7)';
+  for (let y = 130, end = 560 + r() * 280; y < end; ) { const len = 50 + r() * 120; x.fillRect(50, y, 28, Math.min(len, end - y)); y += len + 22; }
+  x.fillRect(34, 960, 60, 6);
+  return tex(cv);
+}
+const coverLoader = new THREE.TextureLoader();
+const coverTex = c => { const t = coverLoader.load(c.cover); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+function infoTex(c) {
+  const [cv, x] = canvas(600, 900);
+  x.fillStyle = '#f4ecdc'; x.fillRect(0, 0, 600, 900);
+  x.fillStyle = '#111'; x.font = '600 18px system-ui, sans-serif'; x.fillText(`${c.publisher} · ${c.edition}`.toUpperCase(), 50, 70);
+  x.fillStyle = c.ink; x.fillRect(50, 100, 500, 8);
+  x.fillStyle = '#111'; x.font = '400 52px Impact, sans-serif';
+  let y = wrap(x, c.title.replace(/ (\d+)$/, '\u00a0$1'), 50, 180, 500, 58) + 56; // keep "Vol. 1" together
+  x.font = 'italic 400 24px Georgia, serif'; y = wrap(x, c.blurb, 50, y, 500, 36) + 64;
+  x.font = '400 19px system-ui, sans-serif'; x.fillStyle = '#444';
+  for (const [k, v] of [['Writer', c.writer], ['Artist', c.artist], ['Collects', c.collects], ['Published', c.year], ['Pages', c.pages]])
+    y = wrap(x, `${k} — ${v}`, 50, y, 500, 27) + 36;
+  const owned = c.status === 'owned';                                       // collection stamp
+  x.save(); x.translate(430, 820); x.rotate(-0.12); x.strokeStyle = x.fillStyle = owned ? '#1f7a52' : '#b3261e';
+  const label = owned ? 'IN MY COLLECTION' : 'ON MY WISHLIST', tw = (x.font = '900 22px "Arial Black", sans-serif', x.measureText(label).width);
+  x.lineWidth = 4; x.strokeRect(-tw / 2 - 16, -30, tw + 32, 60); x.textAlign = 'center'; x.fillText(label, 0, 8); x.restore();
+  return tex(cv);
+}
+function synopsisTex(c) {
+  const [cv, x] = canvas(600, 900);
+  x.fillStyle = '#f4ecdc'; x.fillRect(0, 0, 600, 900);
+  x.fillStyle = '#111'; x.font = '600 18px system-ui, sans-serif'; x.fillText('SYNOPSIS', 50, 70);
+  x.fillStyle = c.ink; x.fillRect(50, 100, 500, 8);
+  x.fillStyle = '#222'; x.font = '400 23px Georgia, serif';
+  let y = 160;
+  for (const para of c.synopsis.split('\n\n')) y = wrap(x, para, 50, y, 500, 35) + 58;
+  return tex(cv);
+}
+// Every issue the book collects, as a checklist of covers across the second spread (like the cover
+// gallery at the back of a real trade paperback). Each cell shows its label straight away; the cover
+// is painted in when its image arrives, so a missing image never blanks the page.
+const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+function issuesTex(c, items, first, total) {
+  const [cv, x] = canvas(600, 900), t = tex(cv);
+  x.fillStyle = '#f4ecdc'; x.fillRect(0, 0, 600, 900);
+  x.fillStyle = '#111'; x.font = '600 18px system-ui, sans-serif';
+  x.fillText(first ? `ISSUES IN THIS BOOK · ${total}` : 'ISSUES, CONTINUED', 50, 70);
+  x.fillStyle = c.ink; x.fillRect(50, 100, 500, 8);
+  const cols = items.length <= 2 ? 1 : items.length <= 4 ? 2 : 3, rows = Math.ceil(items.length / cols);
+  const cw = 500 / cols, ch = 750 / rows, small = cols === 3;
+  items.forEach((it, k) => {
+    const sx = 50 + (k % cols) * cw + 8, sy = 130 + Math.floor(k / cols) * ch, sw = cw - 16, sh = ch - (small ? 34 : 40);
+    const label = () => {
+      x.fillStyle = '#4a4a4a'; x.font = `600 ${small ? 13 : 15}px system-ui, sans-serif`; x.textAlign = 'center';
+      x.fillText(it.label, sx + sw / 2, sy + sh + (small ? 22 : 26)); x.textAlign = 'left';
+    };
+    x.strokeStyle = 'rgba(0,0,0,.12)'; x.strokeRect(sx + 0.5, sy + 0.5, sw - 1, sh - 1); label();
+    loadImg(it.img).then(img => {
+      const f = Math.min(sw / img.width, sh / img.height), iw = img.width * f, ih = img.height * f;
+      x.fillStyle = '#f4ecdc'; x.fillRect(sx - 1, sy - 1, sw + 2, sh + 2);
+      x.save(); x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = 10; x.shadowOffsetY = 4;
+      x.drawImage(img, sx + (sw - iw) / 2, sy + sh - ih, iw, ih); x.restore();  // stand on the caption line
+      t.needsUpdate = true;
+    }, () => console.warn('issue cover missing:', it.img));
+  });
+  return t;
+}
+function backTex(c) {
+  const [cv, x] = canvas(600, 900);
+  x.fillStyle = c.spine; x.fillRect(0, 0, 600, 900);
+  x.fillStyle = c.ink; x.font = '400 40px Impact, sans-serif'; let y = wrap(x, c.title.toUpperCase(), 60, 150, 480, 46) + 60;
+  x.fillStyle = '#efe6d6'; x.font = 'italic 400 24px Georgia, serif'; wrap(x, c.blurb, 60, y, 480, 36);
+  x.fillStyle = '#fff'; x.fillRect(380, 730, 180, 120); x.fillStyle = '#111';         // barcode
+  for (let k = 0, r = rand(+c.isbn.slice(-6)); k < 40; k++) x.fillRect(392 + k * 4, 742, r() > 0.5 ? 3 : 1.5, 72);
+  x.font = '600 13px system-ui, sans-serif'; x.textAlign = 'center'; x.fillText(c.isbn, 470, 836);
+  return tex(cv);
+}
+// ---------- renderer / scene ----------
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#0b0b0d');
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.12;
+
+const camera = new THREE.PerspectiveCamera(40, 1, 0.05, 50);
+scene.add(camera);
+
+const box = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); scene.add(m); return m; };
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+
+// room: modelled + light-baked in Blender (build_room.py). baked_* meshes carry their
+// lighting in the texture, so they're shown unlit; emit_* are the LED strips and light lines.
+new GLTFLoader().load('room.glb', gltf => {
+  gltf.scene.traverse(o => {
+    if (o.isMesh && o.name.startsWith('baked_')) o.material = new THREE.MeshBasicMaterial({ map: o.material.map });
+    if (o.isMesh && o.name.startsWith('emit_')) o.material = new THREE.MeshBasicMaterial({ color: '#ffd9b0' });
+  });
+  scene.add(gltf.scene);
+  introAt = performance.now() + 700; // start the dolly once the room is in
+}, undefined, err => { console.warn('room.glb failed to load', err); introAt = 0; });
+
+// live LED strips for the comics: same places as the baked ones (under the cap, top and low shelf)
+RectAreaLightUniformsLib.init();
+for (const y of [2.02, 0.895]) {
+  const led = new THREE.RectAreaLight('#ffc48a', 7, 3.3, 0.04);
+  led.position.set(0, y - 0.035, 0.34); led.lookAt(0, y - 1, 0.34); scene.add(led);
+}
+scene.add(new THREE.HemisphereLight('#c8d0ff', '#1a1410', 0.25));
+// key light that rides with the camera: only on while you hold a book, so it shades as you turn it
+const handLight = new THREE.DirectionalLight('#fff4e6', 0); handLight.position.set(1, 1.5, 2); camera.add(handLight);
+
+// ---------- comics on the shelf ----------
+// Every comic is one solid box: spine (+z) faces the room, front cover on +x, back cover on -x.
+// That same box is what flies to you and back, so it never turns into a flat picture.
+const comics = [], hitboxes = [], Y = V(0, 1, 0);
+// Page edges, across the book's thickness: one line per few leaves, a little darker where the paper is
+// packed against the covers. Coarse on purpose: finer lines blur into plain cream at normal viewing size.
+// Also the bump map, so the leaves catch the light.
+function pageEdgeTex(c) {
+  const W = 256, [cv, x] = canvas(W, 16), r = rand(c.pages);
+  const g = x.createLinearGradient(0, 0, W, 0);
+  g.addColorStop(0, '#cbbb9f'); g.addColorStop(0.15, '#f0e7d6'); g.addColorStop(0.85, '#f0e7d6'); g.addColorStop(1, '#cbbb9f');
+  x.fillStyle = g; x.fillRect(0, 0, W, 16);
+  for (let i = 0; i < W; i += 2.5 + r() * 2.5) { x.fillStyle = `rgba(95,78,58,${0.3 + r() * 0.45})`; x.fillRect(i, 0, r() < 0.2 ? 2 : 1, 16); }
+  return tex(cv);
+}
+const BOARD = 0.007, OVERHANG = 0.012;                  // cover thickness, and how far covers stick out past the pages
+function shelve(list, x, baseY) {
+  for (const c of list) {
+    const [w, h, d] = spineSize(c), tint = c.status === 'wishlist' ? '#a0a0a0' : '#ffffff';
+    const face = (map, roughness = 0.6) => new THREE.MeshStandardMaterial({ map, roughness, color: tint, emissiveMap: map, emissive: tint, emissiveIntensity: 0 });
+    const edges = pageEdgeTex(c), boardCol = new THREE.Color(c.spine).multiply(new THREE.Color(tint));
+    const faces = [face(coverTex(c)), face(backTex(c)), face(spineTex(c, w, h), 0.55), face(edges, 0.85),
+                   new THREE.MeshStandardMaterial({ color: boardCol, roughness: 0.5, emissive: boardCol, emissiveIntensity: 0 })];
+    Object.assign(faces[3], { bumpMap: edges, bumpScale: 1.5 });
+    const [C, B, S, e, Bd] = faces;                     // cover, back, spine, page edges, board
+    // the pages sit back from the edges; the boards overhang them by O on top, bottom and fore-edge
+    const m = box(w - 2 * BOARD, h - 2 * OVERHANG, d - OVERHANG - BOARD, e, x + w / 2, baseY + h / 2, 0.33 - d / 2);
+    m.geometry.translate(0, 0, (OVERHANG - BOARD) / 2);
+    const part = (sw, sd, mats, px, pz) => { const b = new THREE.Mesh(new THREE.BoxGeometry(sw, h, sd), mats); b.position.set(px, 0, pz); b.userData.book = m; m.add(b); }; // clicks on a board find their book
+    part(BOARD, d - BOARD, [C, Bd, Bd, Bd, Bd, Bd], w / 2 - BOARD / 2, -BOARD / 2);   // front board
+    part(BOARD, d - BOARD, [Bd, B, Bd, Bd, Bd, Bd], -w / 2 + BOARD / 2, -BOARD / 2);  // back board
+    part(w, BOARD, [Bd, Bd, Bd, Bd, S, Bd], 0, d / 2 - BOARD / 2);                   // spine, wraps both boards
+    // invisible copy that stays in the slot, so hover doesn't flicker while the book slides out
+    const hit = box(w, h, d, new THREE.MeshBasicMaterial({ visible: false }), m.position.x, m.position.y, m.position.z);
+    m.userData = { c, w, h, d, faces, home: m.position.clone(), lift: 0, glow: 0 };
+    hit.userData.book = m.userData.book = m;
+    comics.push(m); hitboxes.push(hit, m);
+    x += w + 0.012;
+  }
+  return x;
+}
+shelve(COMICS.filter(c => c.status !== 'wishlist'), -1.58, 0.92);
+// bottom shelf: your wishlist (locked), then anonymous comics as filler. Keep in sync with build_room.py.
+let fx = shelve(COMICS.filter(c => c.status === 'wishlist'), -1.6, -0.25) + 0.04;
+const fillerPages = pageEdgeTex({ pages: 200 });
+const fillerEdge = new THREE.MeshStandardMaterial({ map: fillerPages, bumpMap: fillerPages, color: '#8c8c8c', roughness: 0.9 });
+for (const r = rand(11); ;) {
+  const w = 0.1 + r() * 0.08, h = 0.8 + r() * 0.16, d = 0.6;
+  if (fx + w > 1.55) break;
+  box(w, h, d, [fillerEdge, fillerEdge, fillerEdge, fillerEdge, new THREE.MeshStandardMaterial({ map: fillerSpineTex(r), roughness: 0.6, color: '#8c8c8c' }), fillerEdge], fx + w / 2, -0.25 + h / 2, 0.33 - d / 2);
+  fx += w + 0.008;
+}
+
+// ---------- the open comic: a page block with the synopsis on top, and a paper cover that curls open ----------
+const PW = 0.8, PH = 1.2, SEG_X = 32, SEG_Y = 8, CURL = 1.4, TURN_TIME = 0.8;
+const BOOK_TILT = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.32, 0, 0)); // lies back so the page edges show
+const COVER_OUT = new THREE.Quaternion().setFromAxisAngle(Y, -Math.PI / 2);         // turns the box's +x cover to face you
+const openGroup = new THREE.Group(), spread = new THREE.Group();
+openGroup.add(spread); openGroup.visible = false; scene.add(openGroup);
+const pageMat = map => new THREE.MeshBasicMaterial({ color: '#f1e8d8', map });
+const edgeMat = () => new THREE.MeshBasicMaterial({ color: '#ddd3c1' });   // a shade under the page, so the sides read as sides
+const blockTop = edgeMat();
+const block = new THREE.Mesh(new THREE.BoxGeometry(PW, PH, 1), [edgeMat(), edgeMat(), blockTop, blockTop, pageMat(null), pageMat(null)]);
+spread.add(block);
+// leaves: bendable sheets hinged at x=0, each with a page on the front and one on the back.
+// leaf 0 is the cover (cover / info), leaf 1 is the first page (synopsis / cover gallery).
+function makeLeaf() {
+  const geo = new THREE.PlaneGeometry(PW, PH, SEG_X, SEG_Y).translate(PW / 2, 0, 0), l = new THREE.Group();
+  l.userData = { front: new THREE.Mesh(geo, pageMat(null)), back: new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: '#f1e8d8', side: THREE.BackSide })), flat: geo.attributes.position.array.slice(), p: 0, to: 0, dir: 1 };
+  l.add(l.userData.front, l.userData.back); spread.add(l); return l;
+}
+const leaves = [makeLeaf(), makeLeaf()];
+// Bend the cover for turn progress p (0 = closed, 1 = open flat on the left). The sheet is rebuilt
+// strip by strip from the hinge: each strip's angle = the hinge angle minus a lag that grows
+// toward the free edge, so the edge trails behind like paper. The lag is a bit stronger at the
+// top, which makes the fold run diagonally; it fades to 0 at both ends so the cover lands flat.
+function bendLeaf(l, p) {
+  const { front, flat, dir } = l.userData, pos = front.geometry.attributes.position;
+  const lag = CURL * Math.sin(p * Math.PI);
+  for (let row = 0; row <= SEG_Y; row++) {
+    const i0 = row * (SEG_X + 1), y = flat[i0 * 3 + 1], k = lag * (0.75 + 0.5 * (y / PH + 0.5));
+    let x = 0, z = 0, prev = 0;
+    for (let col = 0; col <= SEG_X; col++) {
+      const i = i0 + col, u = flat[i * 3], t = u / PW;
+      const a = THREE.MathUtils.clamp(Math.PI * p - dir * k * t * t, 0, Math.PI); // never dips into the pages
+      x += Math.cos(a) * (u - prev); z += Math.sin(a) * (u - prev); prev = u;
+      pos.setXYZ(i, x, y, z);
+    }
+  }
+  pos.needsUpdate = true;
+  front.geometry.computeBoundingSphere(); // keeps click raycasts hitting the bent cover
+}
+const veil = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0, depthWrite: false }));
+veil.position.z = -2.9; camera.add(veil);
+
+const half = c => Math.ceil(c.issues.length / 2);   // issues split across the two pages of spread 2
+const pageCache = new Map(), mirror = t => { t.repeat.x = -1; t.offset.x = 1; return t; }; // back pages are seen from behind
+function pagesFor(c) {
+  if (!pageCache.has(c)) {
+    const edges = pageEdgeTex(c), edgesTop = edges.clone();
+    Object.assign(edgesTop, { rotation: Math.PI / 2, needsUpdate: true }); edgesTop.center.set(0.5, 0.5); // ±y faces run their v along the thickness
+    pageCache.set(c, { cover: coverTex(c), info: mirror(infoTex(c)), synopsis: synopsisTex(c), back: backTex(c), edges, edgesTop,
+      galleryL: mirror(issuesTex(c, c.issues.slice(0, half(c)), true, c.issues.length)), galleryR: issuesTex(c, c.issues.slice(half(c)), false) });
+  }
+  return pageCache.get(c);
+}
+
+// The open book and the solid box are the same object in two forms. These convert one pose
+// into the other, so the swap between them is seamless: the box's cover face sits exactly
+// where the paper cover lies, and the box's thickness matches the page block.
+const thick = u => u.w * PH / u.h;                 // page-block depth, in open-book units
+const COVER_IN = COVER_OUT.clone().invert(), tmpV = new THREE.Vector3();
+function groupToBox(pos, quat, s, u, oPos, oQuat) {
+  oQuat.copy(quat).multiply(COVER_OUT);
+  oPos.copy(pos).sub(tmpV.set(0, 0, thick(u) / 2 * s).applyQuaternion(quat));
+  return s * PH / u.h;
+}
+function boxToGroup(m) {
+  const u = m.userData, s = m.scale.x * u.h / PH;
+  openGroup.quaternion.copy(m.quaternion).multiply(COVER_IN);
+  openGroup.position.copy(m.position).add(tmpV.set(0, 0, thick(u) / 2 * s).applyQuaternion(openGroup.quaternion));
+  openGroup.scale.setScalar(s);
+}
+
+// ---------- state ----------
+const $ = s => document.querySelector(s), caption = $('#caption'), hint = $('#hint');
+const pointer = new THREE.Vector2(9, 9), ray = new THREE.Raycaster();
+let hovered = null, active = null, state = 'shelf', turned = 0, token = 0;
+const camStart = V(-1.8, 1.3, 8.5), lookStart = V(-1.4, 1.1, 0);
+const camEnd = V(-0.1, 0.95, 3.8), lookEnd = V(-0.1, 0.8, 0);
+const orbit = { yaw: 0, pitch: 0, zoom: 1 };
+camera.position.copy(camStart); const look = lookStart.clone();
+let introAt = Infinity;
+const view = { pos: new THREE.Vector3(), quat: new THREE.Quaternion(), scale: 1 };
+const fwd = new THREE.Vector3();
+function viewTarget() { // where the open book sits: in front of the camera, lying back a little
+  camera.getWorldDirection(fwd); view.pos.copy(camera.position).addScaledVector(fwd, 2.6);
+  view.quat.copy(camera.quaternion).multiply(BOOK_TILT);
+  const visH = 2 * Math.tan(THREE.MathUtils.degToRad(20)) * 2.6;
+  view.scale = Math.min(1.15, 0.8 * visH / PH, 0.92 * visH * camera.aspect / (2 * PW));
+}
+
+// ---------- page-turn sound: four ElevenLabs takes (sounds/), a random one per turn ----------
+// Files are fetched and decoded at load (an OfflineAudioContext can decode without a click);
+// the playing AudioContext is only created on the first click, as browsers require.
+const PAGE_SOUNDS = ['sounds/page-1.mp3', 'sounds/page-2.mp3', 'sounds/page-3.mp3', 'sounds/page-4.mp3'];
+const decoder = new OfflineAudioContext(1, 1, 44100);
+let pageBufs = [], lastTake = -1, actx = null, soundOn = true;
+Promise.all(PAGE_SOUNDS.map(f => fetch(f).then(r => r.arrayBuffer()).then(b => decoder.decodeAudioData(b))))
+  .then(bufs => pageBufs = bufs, err => console.warn('page sounds failed to load', err));
+function pageSound(vol = 1) {
+  if (!soundOn || !pageBufs.length) return;
+  actx ??= new AudioContext();
+  let i; do i = Math.floor(Math.random() * pageBufs.length); while (i === lastTake && pageBufs.length > 1);
+  lastTake = i;                                         // never the same take twice in a row
+  const src = actx.createBufferSource(), g = actx.createGain();
+  src.buffer = pageBufs[i];
+  src.playbackRate.value = 0.94 + Math.random() * 0.12; // slight pitch wobble so repeats don't sound canned
+  g.gain.value = 0.6 * vol;
+  src.connect(g).connect(actx.destination); src.start();
+}
+$('#sound').onclick = e => {
+  e.preventDefault(); soundOn = !soundOn;
+  e.target.textContent = soundOn ? 'Sound on' : 'Sound off'; e.target.setAttribute('aria-pressed', soundOn);
+};
+
+const HINTS = {
+  shelf: hint.textContent,
+  inspect: 'Drag to turn it around · click it to open · click outside or Esc to put it back',
+  open: 'Click the right page to turn it, the left to go back · click outside or Esc to put it back',
+};
+const setState = s => { state = s; if (HINTS[s]) hint.textContent = HINTS[s]; };
+const spin = { x: 0, y: 0, tx: 0, ty: 0 }, TAU = Math.PI * 2; // how far you've turned the book in your hands
+
+// shelf → hands: the solid book flies to you, then you can turn it around ('inspect')
+function take(m) {
+  if (state !== 'shelf') return;
+  active = m; const t = ++token;
+  Object.assign(spin, { x: 0, y: 0, tx: 0, ty: 0.5 });  // arrives in a three-quarter view, spine showing
+  hovered = null; caption.style.opacity = 0;
+  document.body.classList.add('open'); document.body.style.cursor = '';
+  setState('taking'); hint.textContent = HINTS.inspect;
+  setTimeout(() => { if (t === token) setState('inspect'); }, 700);
+}
+// hands → open: square the book up to you, then swap it for the openable version
+function openBook() {
+  const t = ++token, u = active.userData, p = pagesFor(u.c);
+  const pages = [[p.cover, p.info], [p.synopsis, p.galleryL]];
+  leaves.forEach((lf, i) => {
+    const l = lf.userData; l.front.material.map = pages[i][0]; l.back.material.map = pages[i][1];
+    l.front.material.needsUpdate = l.back.material.needsUpdate = true;
+    Object.assign(l, { p: 0, to: 0 }); bendLeaf(lf, 0);
+  });
+  block.material[4].map = p.galleryR; block.material[5].map = p.back;
+  block.material[0].map = p.edges; blockTop.map = p.edgesTop; block.material[1].color.set(u.c.spine); // fore-edge, top/bottom, spine side
+  for (const mat of block.material) mat.needsUpdate = true;
+  turned = 0;
+  block.scale.z = thick(u); block.position.set(PW / 2, 0, -thick(u) / 2 - 0.003);
+  spread.position.x = -PW / 2;
+  spin.tx = 0; spin.ty = Math.round(spin.y / TAU) * TAU;  // nearest "facing you", never a full spin back
+  setState('opening');
+  setTimeout(() => {
+    if (t !== token) return;
+    boxToGroup(active); active.visible = false; openGroup.visible = true; setState('open');
+    setTimeout(() => { if (t === token && state === 'open') { turned = 1; pageSound(0.8); } }, 200);
+  }, 450);
+}
+// open → hands (and then the shelf, if `home`): the cover closes, the solid book comes back
+function closeBook(home) {
+  const t = ++token, wait = turned || leaves.some(l => l.userData.p > 0) ? TURN_TIME * 1000 + 120 : 0;
+  if (turned) pageSound(0.7);
+  turned = 0; setState('closingCover');
+  setTimeout(() => {
+    if (t !== token) return;
+    const m = active;
+    m.scale.setScalar(groupToBox(openGroup.position, openGroup.quaternion, openGroup.scale.x, m.userData, m.position, m.quaternion));
+    m.visible = true; openGroup.visible = false;
+    spin.x = spin.tx = 0; spin.y = spin.ty = Math.round(spin.y / TAU) * TAU;
+    setState('inspect');
+    if (home) putBack();
+  }, wait);
+}
+// hands → shelf
+function putBack() {
+  if (state === 'open') return closeBook(true);
+  if (!['taking', 'inspect', 'opening'].includes(state)) return;
+  const t = ++token; setState('returning'); hint.textContent = HINTS.shelf;
+  document.body.classList.remove('open'); document.body.style.cursor = '';
+  setTimeout(() => { if (t === token) { setState('shelf'); active = null; } }, 900);
+}
+
+// ---------- input: click a book, drag to orbit, wheel to zoom ----------
+const setPointer = e => pointer.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+const clamp = THREE.MathUtils.clamp;
+let downAt = null, dragged = false;
+renderer.domElement.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; dragged = false; });
+addEventListener('pointermove', e => {
+  setPointer(e);
+  if (!downAt || !e.buttons || (state !== 'shelf' && state !== 'inspect')) return;
+  if (!dragged && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 6) dragged = true;
+  if (!dragged) return;
+  document.body.style.cursor = 'grabbing';
+  if (state === 'inspect') { spin.ty += e.movementX * 0.01; spin.tx = clamp(spin.tx + e.movementY * 0.01, -1.3, 1.3); return; }
+  orbit.yaw = clamp(orbit.yaw - e.movementX * 0.005, -0.9, 0.9);
+  orbit.pitch = clamp(orbit.pitch + e.movementY * 0.004, -0.35, 0.6);
+  hovered = null; caption.style.opacity = 0; document.body.style.cursor = 'grabbing';
+});
+addEventListener('pointerup', () => {
+  downAt = null; if (dragged) document.body.style.cursor = '';
+  setTimeout(() => dragged = false);                   // after the click event has seen it
+});
+renderer.domElement.addEventListener('wheel', e => {
+  if (state === 'shelf') orbit.zoom = clamp(orbit.zoom * (1 + e.deltaY * 0.001), 0.5, 1.3);
+}, { passive: true });
+renderer.domElement.addEventListener('click', e => {
+  if (dragged) return;                                 // that was a drag, not a click
+  setPointer(e); ray.setFromCamera(pointer, camera);   // taps have no prior pointermove
+  if (state === 'shelf') { const m = ray.intersectObjects(hitboxes)[0]?.object.userData.book; if (m) take(m); return; }
+  if (state === 'inspect') return ray.intersectObject(active)[0] ? openBook() : putBack();
+  if (state !== 'open') return;
+  const hit = ray.intersectObject(openGroup, true)[0];
+  if (!hit) return putBack();
+  const right = openGroup.worldToLocal(hit.point.clone()).x > spread.position.x;
+  if (right && turned < leaves.length) { turned++; pageSound(); }
+  else if (!right && turned > 1) { turned--; pageSound(); }
+  else if (!right && turned === 1) closeBook(false);
+});
+addEventListener('keydown', e => { if (e.key === 'Escape') putBack(); });
+$('#back').onclick = putBack;
+
+function resize() {
+  camera.aspect = innerWidth / innerHeight;
+  camEnd.z = 3.8 * Math.max(1, 1.5 / camera.aspect);
+  camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight);
+}
+addEventListener('resize', resize); resize();
+
+// ---------- loop: everything eases toward a target (exponential damping) ----------
+const clock = new THREE.Clock(), sph = new THREE.Spherical(), camTo = new THREE.Vector3();
+const tPos = new THREE.Vector3(), tQuat = new THREE.Quaternion(), IDENT = new THREE.Quaternion();
+const damp = (v, to, l, dt) => v.lerp(to, 1 - Math.exp(-l * dt));
+const dampQ = (q, to, l, dt) => q.slerp(to, 1 - Math.exp(-l * dt));
+const dampS = (m, s, l, dt) => m.scale.setScalar(THREE.MathUtils.damp(m.scale.x, s, l, dt));
+const spinQ = new THREE.Quaternion(), camInv = new THREE.Quaternion(), eul = new THREE.Euler();
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.05), now = performance.now();
+
+  // camera: intro dolly, then orbit around the shelf
+  const intro = now > introAt, settled = now > introAt + 2500;
+  if (intro) {
+    sph.setFromVector3(tmpV.copy(camEnd).sub(lookEnd));
+    sph.radius *= orbit.zoom; sph.theta += orbit.yaw; sph.phi = clamp(sph.phi - orbit.pitch, 0.6, 2.2);
+    camTo.setFromSpherical(sph).add(lookEnd);
+  } else camTo.copy(camStart);
+  damp(camera.position, camTo, settled ? 6 : 1.4, dt); damp(look, intro ? lookEnd : lookStart, settled ? 6 : 1.6, dt); camera.lookAt(look);
+
+  // hover: the book slides out of its slot and turns to show its cover
+  if (state === 'shelf' && !dragged) {
+    ray.setFromCamera(pointer, camera);
+    const hit = ray.intersectObjects(hitboxes)[0]?.object.userData.book ?? null;
+    if (hit !== hovered) {
+      hovered = hit; document.body.style.cursor = hit ? 'pointer' : '';
+      if (hit) {
+        const c = hit.userData.c;
+        caption.querySelector('h3').textContent = c.title;
+        caption.querySelector('p').textContent = c.status === 'wishlist' ? `On my wishlist · ${c.writer}` : `${c.writer} · ${c.year}`;
+      }
+      caption.style.opacity = hit ? 1 : 0;
+    }
+  }
+  viewTarget();
+  const held = state === 'taking' || state === 'inspect' || state === 'opening';
+  spin.x = THREE.MathUtils.damp(spin.x, spin.tx, 10, dt); spin.y = THREE.MathUtils.damp(spin.y, spin.ty, 10, dt);
+  for (const m of comics) {
+    const u = m.userData;
+    if (m === active && held) {                         // in your hands: where the open book will be, turned by `spin`
+      const s = groupToBox(view.pos, view.quat, view.scale, u, tPos, tQuat);
+      spinQ.setFromEuler(eul.set(spin.x, spin.y, 0));   // spin is in camera space: drag left/right = turn, up/down = tip
+      tQuat.premultiply(camInv.copy(camera.quaternion).invert()).premultiply(spinQ).premultiply(camera.quaternion);
+      dampS(m, s, 7, dt); damp(m.position, tPos, 7, dt); dampQ(m.quaternion, tQuat, state === 'taking' ? 7 : 16, dt);
+    } else if (m === active && state === 'returning') { // and back into its slot
+      damp(m.position, u.home, 7, dt); dampQ(m.quaternion, IDENT, 7, dt); dampS(m, 1, 7, dt);
+    } else if (m !== active) {
+      u.lift = THREE.MathUtils.damp(u.lift, m === hovered ? 1 : 0, 8, dt);
+      m.position.set(u.home.x, u.home.y + 0.03 * u.lift, u.home.z + 0.5 * u.lift);
+      m.quaternion.setFromAxisAngle(Y, -0.6 * u.lift ** 3); // turn late, once it's clear of its neighbours
+    }
+    // lit like the open pages while in your hands, so the swap doesn't flash
+    u.glow = THREE.MathUtils.damp(u.glow, m === active && (state === 'taking' || state === 'opening') ? 1 : m === active && state === 'inspect' ? 0.45 : m === hovered ? 0.3 : u.c.status === 'wishlist' ? 0.2 : 0, 6, dt); // locked books keep a faint glow
+    for (const f of u.faces) f.emissiveIntensity = u.glow; // boards glow in their own colour (emissive = colour, no map)
+  }
+
+  // the open book follows the view; the cover curls open/closed at a fixed speed
+  if (openGroup.visible) {
+    damp(openGroup.position, view.pos, 6, dt); dampQ(openGroup.quaternion, view.quat, 6, dt); dampS(openGroup, view.scale, 6, dt);
+    spread.position.x = THREE.MathUtils.damp(spread.position.x, turned ? 0 : -PW / 2, 6, dt);
+    leaves.forEach((lf, i) => {
+      const u = lf.userData, want = turned > i ? 1 : 0;
+      if (want !== u.to) { u.dir = want > u.p ? 1 : -1; u.to = want; }       // paper trails opposite to travel
+      const p = u.p + clamp(want - u.p, -dt / TURN_TIME, dt / TURN_TIME);   // fixed-length turn
+      if (p !== u.p) bendLeaf(lf, p * p * (3 - 2 * p));                      // smoothstep: lands exactly flat
+      u.p = p;
+      // a hair apart so they never flicker: unturned ones pile cover-on-top, turned ones latest-on-top
+      lf.position.z = THREE.MathUtils.lerp((leaves.length - i) * 0.002, (i + 1) * 0.002, p);
+    });
+  }
+  veil.material.opacity = THREE.MathUtils.damp(veil.material.opacity, state !== 'shelf' && state !== 'returning' ? 0.7 : 0, 5, dt);
+  handLight.intensity = THREE.MathUtils.damp(handLight.intensity, state === 'inspect' ? 2.2 : 0, 6, dt);
+
+  renderer.render(scene, camera);
+});
+</script>
+</body>

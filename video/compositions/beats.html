@@ -1,0 +1,47 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      font-family: "Oswald", sans-serif;
+    }
+    .beat {
+      position: absolute;
+      left: 132px;
+      top: 84px;
+    }
+    .beat h2 {
+      font-size: 68px;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: 0.01em;
+      text-transform: uppercase;
+      color: #f4ecdc;
+      text-shadow: 0 4px 28px rgba(0, 0, 0, 0.75), 0 1px 3px rgba(0, 0, 0, 0.6);
+    }
+    .beat h2 em {
+      font-style: normal;
+      color: #ffcf8a;
+    }
+  </style>
+  <div id="root" data-composition-id="beats" data-width="1920" data-height="1080">
+    <div id="b1" class="clip beat" data-start="0.9" data-duration="3.5"><h2>Every comic <em>I own.</em></h2></div>
+    <div id="b2" class="clip beat" data-start="5.0" data-duration="4.1"><h2>Built in 3D. <em>Lit in Blender.</em></h2></div>
+    <div id="b3" class="clip beat" data-start="9.5" data-duration="1.9"><h2>Pull one out.</h2></div>
+    <div id="b4" class="clip beat" data-start="12.0" data-duration="4.9"><h2>Turn it <em>in your hands.</em></h2></div>
+    <div id="b5" class="clip beat" data-start="17.6" data-duration="3.7"><h2>Open it up.</h2></div>
+    <div id="b6" class="clip beat" data-start="21.8" data-duration="3.4"><h2>Every issue <em>inside.</em></h2></div>
+    <div id="b7" class="clip beat" data-start="26.9" data-duration="2.5"><h2>And the ones <em>I'm still hunting.</em></h2></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // each line rises in and slides out just before its clip ends
+    document.querySelectorAll("#root .beat").forEach((b) => {
+      const s = +b.dataset.start, d = +b.dataset.duration, h = b.querySelector("h2");
+      tl.fromTo(h, { y: 34, opacity: 0, clipPath: "inset(0 0 100% 0)" },
+        { y: 0, opacity: 1, clipPath: "inset(0 0 0% 0)", duration: 0.45, ease: "power3.out" }, s);
+      tl.fromTo(h, { y: 0, opacity: 1 }, { y: -18, opacity: 0, duration: 0.3, ease: "power2.in" }, s + d - 0.34);
+    });
+    window.__timelines["beats"] = tl;
+  </script>
+</template>

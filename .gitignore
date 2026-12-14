@@ -1,0 +1,15 @@
+node_modules/
+.claude/
+# Blender working files (room.glb is the shipped export)
+*.blend
+*.blend1
+# raw downloads and drafts
+covers/download/
+sounds/raw/
+page-turn-preview.wav
+# capture output and HyperFrames caches
+tools/capture/frames/
+tools/capture/probe/
+video/.hyperframes/
+video/renders/
+.impeccable/

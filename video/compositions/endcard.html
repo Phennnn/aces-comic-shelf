@@ -1,0 +1,64 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #0b0b0d;
+      font-family: "Oswald", sans-serif;
+      color: #f4ecdc;
+    }
+    #end-mark {
+      font-family: "League Gothic", sans-serif;
+      font-size: 300px;
+      line-height: 0.82;
+      letter-spacing: 0.01em;
+      color: #ffcf8a;
+    }
+    #end-sub {
+      margin-top: 22px;
+      font-size: 46px;
+      font-weight: 300;
+      letter-spacing: 0.42em;
+      padding-left: 0.42em;
+    }
+    #end-line {
+      width: 520px;
+      height: 3px;
+      margin: 46px 0 34px;
+      background: #ffcf8a;
+      transform-origin: center;
+    }
+    #end-repo {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 30px;
+      color: #d8cfc0;
+    }
+    #end-stack {
+      margin-top: 14px;
+      font-size: 28px;
+      font-weight: 400;
+      letter-spacing: 0.24em;
+      color: #a89f90;
+    }
+  </style>
+  <div id="root" data-composition-id="endcard" data-width="1920" data-height="1080">
+    <div id="end-mark">ACE'S</div>
+    <div id="end-sub">COMIC SHELF</div>
+    <div id="end-line"></div>
+    <div id="end-repo">github.com/Phennnn/aces-comic-shelf</div>
+    <div id="end-stack">THREE.JS · BLENDER · ELEVENLABS</div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#end-mark", { y: 60, opacity: 0, scale: 0.94 }, { y: 0, opacity: 1, scale: 1, duration: 0.5, ease: "power3.out" }, 0.05);
+    tl.fromTo("#end-sub", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.4, ease: "power2.out" }, 0.25);
+    tl.fromTo("#end-line", { scaleX: 0 }, { scaleX: 1, duration: 0.4, ease: "power2.inOut" }, 0.3);
+    tl.fromTo("#end-repo", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.3, ease: "power2.out" }, 0.4);
+    tl.fromTo("#end-stack", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 0.48);
+    window.__timelines["endcard"] = tl;
+  </script>
+</template>
