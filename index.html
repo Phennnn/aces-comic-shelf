@@ -43,9 +43,12 @@ import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUnifo
 
 // ---- Your comics live in comics.json (cover image, spine colours, owned/wishlist). ----
 const COMICS = await fetch('comics.json').then(r => r.json()); // owned → top shelf, wishlist → bottom
-// Spine size from the real book: page count sets thickness, compact editions are shorter.
+// Spine size from the real book: page count sets thickness, compact editions are shorter,
+// and a single issue ("format": "single") is a thin stapled floppy, about 3 mm thick.
 // Keep in sync with spine_size() in build_room.py (it bakes these books' shadows).
-const spineSize = c => c.format === 'compact' ? [0.08 + c.pages * 0.00035, 0.8, 0.55] : [0.08 + c.pages * 0.00035, 0.96, 0.66];
+const spineSize = c => c.format === 'single' ? [0.026, 0.96, 0.64]
+  : c.format === 'compact' ? [0.08 + c.pages * 0.00035, 0.8, 0.55] : [0.08 + c.pages * 0.00035, 0.96, 0.66];
+for (const c of COMICS) c.issues ??= c.format === 'single' ? [{ img: c.cover, label: c.title }] : []; // a single issue is its own checklist
 
 // ---------- helpers ----------
 const rand = seed => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
@@ -117,7 +120,7 @@ function infoTex(c) {
   x.font = 'italic 400 24px Georgia, serif'; y = wrap(x, c.blurb, 50, y, 500, 36) + 64;
   x.font = '400 19px system-ui, sans-serif'; x.fillStyle = '#444';
   for (const [k, v] of [['Writer', c.writer], ['Artist', c.artist], ['Collects', c.collects], ['Published', c.year], ['Pages', c.pages]])
-    y = wrap(x, `${k} — ${v}`, 50, y, 500, 27) + 36;
+    if (v) y = wrap(x, `${k} — ${v}`, 50, y, 500, 27) + 36;
   const owned = c.status === 'owned';                                       // collection stamp
   x.save(); x.translate(430, 820); x.rotate(-0.12); x.strokeStyle = x.fillStyle = owned ? '#1f7a52' : '#b3261e';
   const label = owned ? 'IN MY COLLECTION' : 'ON MY WISHLIST', tw = (x.font = '900 22px "Arial Black", sans-serif', x.measureText(label).width);
@@ -142,7 +145,8 @@ function issuesTex(c, items, first, total) {
   const [cv, x] = canvas(600, 900), t = tex(cv);
   x.fillStyle = '#f4ecdc'; x.fillRect(0, 0, 600, 900);
   x.fillStyle = '#111'; x.font = '600 18px system-ui, sans-serif';
-  x.fillText(first ? `ISSUES IN THIS BOOK · ${total}` : 'ISSUES, CONTINUED', 50, 70);
+  if (!items.length) return t;                         // nothing continues onto this page: leave it blank
+  x.fillText(c.format === 'single' ? 'THIS ISSUE' : first ? `ISSUES IN THIS BOOK · ${total}` : 'ISSUES, CONTINUED', 50, 70);
   x.fillStyle = c.ink; x.fillRect(50, 100, 500, 8);
   const cols = items.length <= 2 ? 1 : items.length <= 4 ? 2 : 3, rows = Math.ceil(items.length / cols);
   const cw = 500 / cols, ch = 750 / rows, small = cols === 3;
@@ -169,8 +173,8 @@ function backTex(c) {
   x.fillStyle = c.ink; x.font = '400 40px Impact, sans-serif'; let y = wrap(x, c.title.toUpperCase(), 60, 150, 480, 46) + 60;
   x.fillStyle = '#efe6d6'; x.font = 'italic 400 24px Georgia, serif'; wrap(x, c.blurb, 60, y, 480, 36);
   x.fillStyle = '#fff'; x.fillRect(380, 730, 180, 120); x.fillStyle = '#111';         // barcode
-  for (let k = 0, r = rand(+c.isbn.slice(-6)); k < 40; k++) x.fillRect(392 + k * 4, 742, r() > 0.5 ? 3 : 1.5, 72);
-  x.font = '600 13px system-ui, sans-serif'; x.textAlign = 'center'; x.fillText(c.isbn, 470, 836);
+  for (let k = 0, r = rand(+String(c.isbn ?? 7).slice(-6) || 7); k < 40; k++) x.fillRect(392 + k * 4, 742, r() > 0.5 ? 3 : 1.5, 72);
+  x.font = '600 13px system-ui, sans-serif'; x.textAlign = 'center'; x.fillText(c.isbn ?? '', 470, 836);
   return tex(cv);
 }
 // ---------- renderer / scene ----------
@@ -236,13 +240,15 @@ function shelve(list, x, baseY) {
                    new THREE.MeshStandardMaterial({ color: boardCol, roughness: 0.5, emissive: boardCol, emissiveIntensity: 0 })];
     Object.assign(faces[3], { bumpMap: edges, bumpScale: 1.5 });
     const [C, B, S, e, Bd] = faces;                     // cover, back, spine, page edges, board
-    // the pages sit back from the edges; the boards overhang them by O on top, bottom and fore-edge
-    const m = box(w - 2 * BOARD, h - 2 * OVERHANG, d - OVERHANG - BOARD, e, x + w / 2, baseY + h / 2, 0.33 - d / 2);
-    m.geometry.translate(0, 0, (OVERHANG - BOARD) / 2);
+    // a single issue has a paper cover flush with its pages and a plain folded spine; collections have boards
+    const single = c.format === 'single', BD = single ? 0.0025 : BOARD, OV = single ? 0 : OVERHANG, SP = single ? Bd : S;
+    // the pages sit back from the edges; the boards overhang them by OV on top, bottom and fore-edge
+    const m = box(w - 2 * BD, h - 2 * OV, d - OV - BD, e, x + w / 2, baseY + h / 2, 0.33 - d / 2);
+    m.geometry.translate(0, 0, (OV - BD) / 2);
     const part = (sw, sd, mats, px, pz) => { const b = new THREE.Mesh(new THREE.BoxGeometry(sw, h, sd), mats); b.position.set(px, 0, pz); b.userData.book = m; m.add(b); }; // clicks on a board find their book
-    part(BOARD, d - BOARD, [C, Bd, Bd, Bd, Bd, Bd], w / 2 - BOARD / 2, -BOARD / 2);   // front board
-    part(BOARD, d - BOARD, [Bd, B, Bd, Bd, Bd, Bd], -w / 2 + BOARD / 2, -BOARD / 2);  // back board
-    part(w, BOARD, [Bd, Bd, Bd, Bd, S, Bd], 0, d / 2 - BOARD / 2);                   // spine, wraps both boards
+    part(BD, d - BD, [C, Bd, Bd, Bd, Bd, Bd], w / 2 - BD / 2, -BD / 2);   // front board
+    part(BD, d - BD, [Bd, B, Bd, Bd, Bd, Bd], -w / 2 + BD / 2, -BD / 2);  // back board
+    part(w, BD, [Bd, Bd, Bd, Bd, SP, Bd], 0, d / 2 - BD / 2);             // spine, wraps both boards
     // invisible copy that stays in the slot, so hover doesn't flicker while the book slides out
     const hit = box(w, h, d, new THREE.MeshBasicMaterial({ visible: false }), m.position.x, m.position.y, m.position.z);
     m.userData = { c, w, h, d, faces, home: m.position.clone(), lift: 0, glow: 0 };

@@ -92,6 +92,8 @@ for sx in (-2.65, 2.65):
 # ---------- proxies: stand in for the three.js comics so their shadows get baked ----------
 # laid out like index.html does it; re-run this script after adding comics.
 def spine_size(c):  # keep in sync with spineSize() in index.html
+    if c.get('format') == 'single':
+        return (0.026, 0.96, 0.64)
     return (0.08 + c['pages'] * 0.00035, 0.8, 0.55) if c.get('format') == 'compact' else (0.08 + c['pages'] * 0.00035, 0.96, 0.66)
 COMICS = json.load(open(os.path.join(HERE, 'comics.json'), encoding='utf-8'))
 proxies = []
