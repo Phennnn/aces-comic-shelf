@@ -13,6 +13,7 @@ https://github.com/Phennnn/aces-comic-shelf/raw/main/media/showcase.mp4
 ## What it does
 
 - **Shelf:** a walnut slat wall with floating shelves and LED strips under each one. The room is modelled and light-baked in Blender, so it looks like a render but runs live in the browser.
+- **Camera look:** the LEDs bloom, the shelf drifts out of focus behind the book in your hands, and a light film grain and vignette sit over everything. Covers have a glossy laminate.
 - **Real books:** cover boards, overhang, a spine, and a page block whose edges show the pages.
 - **Inspect:** click a spine to pull the book out, then drag to spin it.
 - **Inside:** click the book to open it. The first spread has the details and a synopsis. Turn the page to see every issue the book collects, with covers, in reading order.

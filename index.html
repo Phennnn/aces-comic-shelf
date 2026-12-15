@@ -12,9 +12,14 @@
   #title{position:fixed;left:6vw;bottom:9vh;line-height:.95;pointer-events:none;transition:opacity .5s}
   #title b{display:block;font:400 clamp(64px,11vw,148px)/.9 Impact,"Arial Narrow Bold","Arial Black",sans-serif;text-transform:uppercase;letter-spacing:.01em;color:#ffcf8a;text-shadow:0 0 40px rgba(255,180,100,.25)}
   #title span{display:block;margin-top:.3em;font-size:clamp(22px,3.2vw,40px);font-weight:300;letter-spacing:.32em;text-transform:uppercase;opacity:.85}
-  #caption{position:fixed;left:50%;bottom:6vh;transform:translateX(-50%);min-width:260px;max-width:80vw;opacity:0;transition:opacity .3s;pointer-events:none}
-  #caption h3{margin:0 0 4px;font-size:15px;font-weight:600}
-  #caption p{margin:0;font-size:12.5px;opacity:.7}
+  body::after{content:"";position:fixed;inset:0;background:#06060a;pointer-events:none;transition:opacity 1.2s ease .2s}
+  body.ready::after{opacity:0}
+  #caption{position:fixed;left:50%;bottom:7.5vh;transform:translate(-50%,6px);min-width:240px;max-width:80vw;padding:12px 18px 13px;border-radius:12px;background:rgba(14,13,16,.62);border:1px solid rgba(239,230,214,.12);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);opacity:0;transition:opacity .25s,transform .25s;pointer-events:none}
+  #caption.on{opacity:1;transform:translate(-50%,0)}
+  #caption h3{margin:0 0 5px;font-size:15px;font-weight:600;letter-spacing:.01em}
+  #caption p{margin:0;font-size:12.5px;color:rgba(239,230,214,.7);display:flex;align-items:center;gap:8px}
+  #caption i{font-style:normal;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:2px 7px;border-radius:99px;color:#0b0b0d;background:#7fd1a6}
+  #caption i.want{background:#ffcf8a}
   #hint{position:fixed;left:50%;bottom:3.5vh;transform:translateX(-50%);font-size:12px;opacity:.65;transition:opacity .4s;pointer-events:none;white-space:nowrap}
   #back{position:fixed;top:18px;right:24px;background:rgba(239,230,214,.08);color:inherit;border:1px solid rgba(239,230,214,.25);border-radius:99px;padding:8px 16px;font:inherit;font-size:13px;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .4s}
   body.open #title,body.open #caption{opacity:0!important}
@@ -25,7 +30,7 @@
 <body>
 <nav><a href="#">About</a><a href="#">Contact</a><a href="#" id="sound" aria-pressed="true">Sound on</a></nav>
 <div id="title"><b>Ace's</b><span>Comic Shelf</span></div>
-<div id="caption"><h3></h3><p></p></div>
+<div id="caption"><h3></h3><p><i></i><span></span></p></div>
 <div id="hint">Drag to look around · scroll to zoom · click a comic to take it out</div>
 <button id="back">Put it back</button>
 
@@ -40,6 +45,12 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 
 // ---- Your comics live in comics.json (cover image, spine colours, owned/wishlist). ----
 const COMICS = await fetch('comics.json').then(r => r.json()); // owned → top shelf, wishlist → bottom
@@ -189,7 +200,30 @@ scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnviron
 scene.environmentIntensity = 0.12;
 
 const camera = new THREE.PerspectiveCamera(40, 1, 0.05, 50);
-scene.add(camera);
+scene.add(camera); camera.layers.enable(1);           // layer 1: the dimming veil, seen but left out of the depth pass
+
+// ---------- post: focus blur when you hold a book, bloom on the LEDs, grain + vignette ----------
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
+composer.addPass(new RenderPass(scene, camera));
+const depthCam = camera.clone(false);                 // the blur's depth pass: same view, without the veil
+const bokeh = new BokehPass(scene, depthCam, { focus: 2.6, aperture: 0, maxblur: 0.012 });
+composer.addPass(bokeh);
+const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.35, 0.1, 1.6); // only the LEDs (drawn at 4x) pass; small radius or it hazes the room
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+const grain = new ShaderPass({
+  uniforms: { tDiffuse: { value: null }, time: { value: 0 } },
+  vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float time; varying vec2 vUv;
+    float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233)) + time) * 43758.5453); }
+    void main() {
+      vec4 c = texture2D(tDiffuse, vUv);
+      c.rgb *= mix(1.0, smoothstep(1.05, 0.3, length((vUv - 0.5) * vec2(1.25, 1.0))), 0.55); // vignette
+      c.rgb += (hash(vUv * 1000.0) - 0.5) * 0.035;                                          // film grain
+      gl_FragColor = c;
+    }`,
+});
+composer.addPass(grain);
 
 const box = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); scene.add(m); return m; };
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -199,11 +233,12 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 new GLTFLoader().load('room.glb', gltf => {
   gltf.scene.traverse(o => {
     if (o.isMesh && o.name.startsWith('baked_')) o.material = new THREE.MeshBasicMaterial({ map: o.material.map });
-    if (o.isMesh && o.name.startsWith('emit_')) o.material = new THREE.MeshBasicMaterial({ color: '#ffd9b0' });
+    if (o.isMesh && o.name.startsWith('emit_')) o.material = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffd9b0').multiplyScalar(4) }); // hot enough to bloom
   });
   scene.add(gltf.scene);
+  document.body.classList.add('ready');
   introAt = performance.now() + 700; // start the dolly once the room is in
-}, undefined, err => { console.warn('room.glb failed to load', err); introAt = 0; });
+}, undefined, err => { console.warn('room.glb failed to load', err); document.body.classList.add('ready'); introAt = 0; });
 
 // live LED strips for the comics: same places as the baked ones (under the cap, top and low shelf)
 RectAreaLightUniformsLib.init();
@@ -234,9 +269,9 @@ const BOARD = 0.007, OVERHANG = 0.012;                  // cover thickness, and 
 function shelve(list, x, baseY) {
   for (const c of list) {
     const [w, h, d] = spineSize(c), tint = c.status === 'wishlist' ? '#a0a0a0' : '#ffffff';
-    const face = (map, roughness = 0.6) => new THREE.MeshStandardMaterial({ map, roughness, color: tint, emissiveMap: map, emissive: tint, emissiveIntensity: 0 });
+    const face = (map, roughness = 0.6, clearcoat = 0) => new THREE.MeshPhysicalMaterial({ map, roughness, clearcoat, clearcoatRoughness: 0.3, color: tint, emissiveMap: map, emissive: tint, emissiveIntensity: 0 });
     const edges = pageEdgeTex(c), boardCol = new THREE.Color(c.spine).multiply(new THREE.Color(tint));
-    const faces = [face(coverTex(c)), face(backTex(c)), face(spineTex(c, w, h), 0.55), face(edges, 0.85),
+    const faces = [face(coverTex(c), 0.5, 0.8), face(backTex(c), 0.5, 0.8), face(spineTex(c, w, h), 0.5, 0.6), face(edges, 0.85), // glossy laminated covers
                    new THREE.MeshStandardMaterial({ color: boardCol, roughness: 0.5, emissive: boardCol, emissiveIntensity: 0 })];
     Object.assign(faces[3], { bumpMap: edges, bumpScale: 1.5 });
     const [C, B, S, e, Bd] = faces;                     // cover, back, spine, page edges, board
@@ -310,7 +345,7 @@ function bendLeaf(l, p) {
   front.geometry.computeBoundingSphere(); // keeps click raycasts hitting the bent cover
 }
 const veil = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0, depthWrite: false }));
-veil.position.z = -2.9; camera.add(veil);
+veil.position.z = -2.9; veil.layers.set(1); camera.add(veil);
 
 const half = c => Math.ceil(c.issues.length / 2);   // issues split across the two pages of spread 2
 const pageCache = new Map(), mirror = t => { t.repeat.x = -1; t.offset.x = 1; return t; }; // back pages are seen from behind
@@ -396,7 +431,7 @@ function take(m) {
   if (state !== 'shelf') return;
   active = m; const t = ++token;
   Object.assign(spin, { x: 0, y: 0, tx: 0, ty: 0.5 });  // arrives in a three-quarter view, spine showing
-  hovered = null; caption.style.opacity = 0;
+  hovered = null; caption.classList.remove('on');
   document.body.classList.add('open'); document.body.style.cursor = '';
   setState('taking'); hint.textContent = HINTS.inspect;
   setTimeout(() => { if (t === token) setState('inspect'); }, 700);
@@ -462,7 +497,7 @@ addEventListener('pointermove', e => {
   if (state === 'inspect') { spin.ty += e.movementX * 0.01; spin.tx = clamp(spin.tx + e.movementY * 0.01, -1.3, 1.3); return; }
   orbit.yaw = clamp(orbit.yaw - e.movementX * 0.005, -0.9, 0.9);
   orbit.pitch = clamp(orbit.pitch + e.movementY * 0.004, -0.35, 0.6);
-  hovered = null; caption.style.opacity = 0; document.body.style.cursor = 'grabbing';
+  hovered = null; caption.classList.remove('on'); document.body.style.cursor = 'grabbing';
 });
 addEventListener('pointerup', () => {
   downAt = null; if (dragged) document.body.style.cursor = '';
@@ -491,6 +526,7 @@ function resize() {
   camera.aspect = innerWidth / innerHeight;
   camEnd.z = 3.8 * Math.max(1, 1.5 / camera.aspect);
   camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight);
+  composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth, innerHeight); bloom.resolution.set(innerWidth, innerHeight);
 }
 addEventListener('resize', resize); resize();
 
@@ -522,9 +558,11 @@ renderer.setAnimationLoop(() => {
       if (hit) {
         const c = hit.userData.c;
         caption.querySelector('h3').textContent = c.title;
-        caption.querySelector('p').textContent = c.status === 'wishlist' ? `On my wishlist · ${c.writer}` : `${c.writer} · ${c.year}`;
+        const pill = caption.querySelector('i'), want = c.status === 'wishlist';
+        pill.textContent = want ? 'Wishlist' : 'Owned'; pill.classList.toggle('want', want);
+        caption.querySelector('span').textContent = `${c.publisher} · ${c.writer} · ${c.year}`;
       }
-      caption.style.opacity = hit ? 1 : 0;
+      caption.classList.toggle('on', !!hit);
     }
   }
   viewTarget();
@@ -543,6 +581,7 @@ renderer.setAnimationLoop(() => {
       u.lift = THREE.MathUtils.damp(u.lift, m === hovered ? 1 : 0, 8, dt);
       m.position.set(u.home.x, u.home.y + 0.03 * u.lift, u.home.z + 0.5 * u.lift);
       m.quaternion.setFromAxisAngle(Y, -0.6 * u.lift ** 3); // turn late, once it's clear of its neighbours
+      dampS(m, 1, 7, dt);                                  // finishes shrinking back if the return ran out of time
     }
     // lit like the open pages while in your hands, so the swap doesn't flash
     u.glow = THREE.MathUtils.damp(u.glow, m === active && (state === 'taking' || state === 'opening') ? 1 : m === active && state === 'inspect' ? 0.45 : m === hovered ? 0.3 : u.c.status === 'wishlist' ? 0.2 : 0, 6, dt); // locked books keep a faint glow
@@ -566,7 +605,12 @@ renderer.setAnimationLoop(() => {
   veil.material.opacity = THREE.MathUtils.damp(veil.material.opacity, state !== 'shelf' && state !== 'returning' ? 0.7 : 0, 5, dt);
   handLight.intensity = THREE.MathUtils.damp(handLight.intensity, state === 'inspect' ? 2.2 : 0, 6, dt);
 
-  renderer.render(scene, camera);
+  // the shelf behind the book you're holding drifts out of focus
+  bokeh.uniforms.aperture.value = THREE.MathUtils.damp(bokeh.uniforms.aperture.value, state !== 'shelf' && state !== 'returning' ? 0.004 : 0, 4, dt);
+  bokeh.enabled = bokeh.uniforms.aperture.value > 1e-5;
+  depthCam.copy(camera, false); depthCam.layers.set(0);
+  grain.uniforms.time.value = (now / 1000) % 100;
+  composer.render(dt);
 });
 </script>
 </body>
