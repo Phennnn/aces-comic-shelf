@@ -17,6 +17,7 @@ https://github.com/Phennnn/aces-comic-shelf/raw/main/media/showcase.mp4
 - **Real books:** cover boards, overhang, a spine, and a page block whose edges show the pages.
 - **Inspect:** click a spine to pull the book out, then drag to spin it.
 - **Inside:** click the book to open it. The first spread has the details and a synopsis. Turn the page to see every issue the book collects, with covers, in reading order.
+- **Figures:** my action figures stand on top of the shelf: Symbiote Spider-Man, Blokees Doctor Doom and Batman (Champion Class), and ZD Toys Brand New Day Spider-Man. They're built from simple shapes with drawn textures in [`figures.js`](figures.js). Hover one and it turns like it's on a turntable.
 - **Wishlist:** books I don't own yet sit on the shelf too, marked as wishlist.
 - **Sound:** page-turn sounds, toggled with *Sound on* in the corner.
 
@@ -41,6 +42,7 @@ Add an entry to [`comics.json`](comics.json): title, publisher, writer and artis
 | The app: Three.js r170 from a CDN, no build step | [`index.html`](index.html) |
 | The room: a headless Blender script that models it, bakes the lighting and exports `room.glb` | [`build_room.py`](build_room.py) |
 | Book data | [`comics.json`](comics.json) |
+| Action figures, built in code | [`figures.js`](figures.js) |
 | The 30-second showcase, made with [HyperFrames](https://hyperframes.heygen.com) | [`video/`](video) |
 | The script that films the app frame by frame on a virtual clock | [`tools/capture/`](tools/capture) |
 
