@@ -304,6 +304,66 @@
     ]
   },
   {
+    "title": "Avengers: Secret Wars",
+    "edition": "Marvel Premier Collection",
+    "publisher": "Marvel",
+    "year": 2026,
+    "writer": "Jonathan Hickman",
+    "artist": "Esad Ribić",
+    "pages": 320,
+    "format": "compact",
+    "collects": "Secret Wars (2015) #1–9, Free Comic Book Day 2015 (Secret Wars) #0",
+    "isbn": "9781302970291",
+    "cover": "covers/avengers-secret-wars.jpg",
+    "spine": "#b8231d",
+    "ink": "#fff4e6",
+    "status": "owned",
+    "blurb": "The multiverse ends, and Doctor Doom builds a new world from what's left and rules it as a god.",
+    "synopsis": "The final incursion hits and every universe dies, all but one patchwork planet: Battleworld, stitched together from the ruins and ruled by God Emperor Doom.\n\nA handful of survivors from the old worlds wake up on it, and Reed Richards has to face the question Doom has been waiting to answer: what if he could do it better? It's Jonathan Hickman's finale to years of Avengers stories, painted by Esad Ribić.",
+    "issues": [
+      {
+        "img": "covers/issues/sw-00.webp",
+        "label": "Free Comic Book Day 2015 (Secret Wars) #0"
+      },
+      {
+        "img": "covers/issues/sw-01.webp",
+        "label": "Secret Wars #1"
+      },
+      {
+        "img": "covers/issues/sw-02.webp",
+        "label": "Secret Wars #2"
+      },
+      {
+        "img": "covers/issues/sw-03.webp",
+        "label": "Secret Wars #3"
+      },
+      {
+        "img": "covers/issues/sw-04.webp",
+        "label": "Secret Wars #4"
+      },
+      {
+        "img": "covers/issues/sw-05.webp",
+        "label": "Secret Wars #5"
+      },
+      {
+        "img": "covers/issues/sw-06.webp",
+        "label": "Secret Wars #6"
+      },
+      {
+        "img": "covers/issues/sw-07.webp",
+        "label": "Secret Wars #7"
+      },
+      {
+        "img": "covers/issues/sw-08.webp",
+        "label": "Secret Wars #8"
+      },
+      {
+        "img": "covers/issues/sw-09.webp",
+        "label": "Secret Wars #9"
+      }
+    ]
+  },
+  {
     "title": "The Infinity Gauntlet",
     "edition": "Trade paperback (new printing)",
     "publisher": "Marvel",
