@@ -25,14 +25,89 @@
   body.open #title,body.open #caption{opacity:0!important}
   body.open #hint{opacity:.6}
   body.open #back{opacity:1;pointer-events:auto}
+  /* search + filter chips */
+  #tools{position:fixed;top:14px;left:50%;transform:translateX(-50%);display:flex;gap:6px;align-items:center;transition:opacity .4s}
+  body.open #tools{opacity:0;pointer-events:none}
+  #q{width:230px;padding:8px 14px;border-radius:99px;border:1px solid rgba(239,230,214,.2);background:rgba(10,10,12,.85);color:inherit;font:inherit;font-size:13px;backdrop-filter:blur(10px)}
+  #q::placeholder{color:rgba(239,230,214,.45)}
+  .chip{padding:7px 11px;border-radius:99px;border:1px solid rgba(239,230,214,.18);background:rgba(10,10,12,.85);color:rgba(239,230,214,.8);font:inherit;font-size:12px;cursor:pointer}
+  .chip[aria-pressed=true]{background:#ffcf8a;color:#0b0b0d;border-color:#ffcf8a}
+  #count{font-size:12px;min-width:54px;padding:4px 8px;border-radius:99px;background:rgba(10,10,12,.85)}
+  #count:empty{visibility:hidden}
+  /* reading tracker, beside the book in your hands */
+  #track{position:fixed;right:24px;top:70px;width:250px;max-height:calc(100vh - 140px);overflow:auto;padding:14px 16px;border-radius:12px;background:rgba(14,13,16,.7);border:1px solid rgba(239,230,214,.12);backdrop-filter:blur(10px);font-size:13px;opacity:0;pointer-events:none;transition:opacity .4s}
+  body.open #track{opacity:1;pointer-events:auto}
+  #track h4{margin:0 0 10px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;opacity:.6}
+  #track label{display:flex;gap:8px;align-items:center;cursor:pointer;padding:3px 0}
+  #track input{accent-color:#7fd1a6}
+  #track ol{list-style:none;margin:8px 0 10px;padding:0}
+  #track .bar{height:4px;border-radius:2px;background:rgba(239,230,214,.12);margin:6px 0 2px}
+  #track .bar b{display:block;height:100%;border-radius:2px;background:#7fd1a6;transition:width .3s}
+  #track button{font:inherit;font-size:12px;color:inherit;background:rgba(239,230,214,.08);border:1px solid rgba(239,230,214,.22);border-radius:99px;padding:6px 12px;cursor:pointer;margin:2px 4px 0 0}
+  #track .danger{color:#ff9a8a;border-color:rgba(255,154,138,.35)}
+  /* add a comic */
+  dialog{width:min(640px,92vw);max-height:90vh;overflow:auto;padding:22px 24px;border-radius:14px;border:1px solid rgba(239,230,214,.15);background:#141318;color:inherit;font-size:13px}
+  dialog::backdrop{background:rgba(0,0,0,.6);backdrop-filter:blur(3px)}
+  dialog h2{margin:0 0 14px;font:400 30px/1 Impact,sans-serif;letter-spacing:.02em;color:#ffcf8a;text-transform:uppercase}
+  dialog .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+  dialog label{display:flex;flex-direction:column;gap:4px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;opacity:.85}
+  dialog .wide{grid-column:1/-1}
+  dialog input,dialog select,dialog textarea{font:inherit;font-size:13px;letter-spacing:0;text-transform:none;color:inherit;background:#0c0c0f;border:1px solid rgba(239,230,214,.18);border-radius:8px;padding:7px 9px}
+  dialog input[type=color]{padding:2px;height:34px}
+  dialog .isbn{display:flex;gap:8px;margin-bottom:6px}
+  dialog .isbn input{flex:1}
+  dialog button{font:inherit;font-size:13px;color:inherit;background:rgba(239,230,214,.08);border:1px solid rgba(239,230,214,.25);border-radius:99px;padding:8px 16px;cursor:pointer}
+  dialog button.go{background:#ffcf8a;color:#0b0b0d;border-color:#ffcf8a;font-weight:600}
+  #lookmsg{min-height:18px;margin:0 0 10px;font-size:12px;opacity:.75}
+  #preview{display:none;float:right;width:86px;margin:0 0 8px 12px;border-radius:3px;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+  dialog footer{display:flex;gap:8px;align-items:center;margin-top:16px}
+  dialog footer span{flex:1}
 </style>
 </head>
 <body>
-<nav><a href="#">About</a><a href="#">Contact</a><a href="#" id="sound" aria-pressed="true">Sound on</a></nav>
+<nav><a href="#" id="addLink">+ Add a comic</a><a href="#" id="lights" aria-pressed="false">Lights off</a><a href="#" id="sound" aria-pressed="true">Sound on</a></nav>
+<div id="tools">
+  <input id="q" type="search" placeholder="Search title, writer, artist…  ( / )" aria-label="Search the shelf">
+  <button class="chip" data-f="all" aria-pressed="true">All</button><button class="chip" data-f="owned" aria-pressed="false">Owned</button><button class="chip" data-f="wishlist" aria-pressed="false">Wishlist</button><button class="chip" data-f="reading" aria-pressed="false">Reading</button><button class="chip" data-f="marvel" aria-pressed="false">Marvel</button><button class="chip" data-f="dc" aria-pressed="false">DC</button>
+  <span id="count"></span>
+</div>
 <div id="title"><b>Ace's</b><span>Comic Shelf</span></div>
 <div id="caption"><h3></h3><p><i></i><span></span></p></div>
 <div id="hint">Drag to look around · scroll to zoom · click a comic to take it out</div>
 <button id="back">Put it back</button>
+<aside id="track" aria-label="Reading tracker">
+  <div id="reading"><h4>Reading tracker</h4>
+    <label><input type="checkbox" id="now"> Currently reading <small>(ribbon bookmark)</small></label>
+    <div class="bar"><b></b></div><small id="prog"></small>
+    <ol id="issueList"></ol>
+    <button id="allRead">Mark all read</button><button id="noneRead">Clear</button>
+  </div>
+  <button id="remove" class="danger" hidden>Remove from shelf</button>
+</aside>
+<dialog id="add"><form method="dialog">
+  <img id="preview" alt="Cover preview">
+  <h2>Add a comic</h2>
+  <div class="isbn"><input name="isbn" inputmode="numeric" placeholder="ISBN from the back of the book (978…)" aria-label="ISBN"><button type="button" id="lookup">Look up</button></div>
+  <p id="lookmsg">Type the ISBN and press Look up: title, pages and cover fill in by themselves. Or fill it in yourself.</p>
+  <div class="grid">
+    <label class="wide">Title<input name="title" required></label>
+    <label>Edition<input name="edition" placeholder="Epic Collection, Omnibus…"></label>
+    <label>Publisher<select name="publisher"><option>Marvel</option><option>DC</option><option>Image</option><option>Dark Horse</option><option>Other</option></select></label>
+    <label>Writer<input name="writer"></label>
+    <label>Artist<input name="artist"></label>
+    <label>Year<input name="year" type="number" min="1930" max="2100"></label>
+    <label>Pages<input name="pages" type="number" value="200" min="16" max="2000"></label>
+    <label>Size<select name="format"><option value="standard">Trade / hardcover</option><option value="compact">Compact (Premier Collection, DC Compact)</option><option value="single">Single issue</option></select></label>
+    <label>Shelf<select name="status"><option value="owned">Owned (top shelf)</option><option value="wishlist">Wishlist (bottom, locked)</option></select></label>
+    <label>Spine colour<input name="spine" type="color" value="#1d2240"></label>
+    <label>Cover image<input name="file" type="file" accept="image/*"></label>
+    <label class="wide">Collects<input name="collects" placeholder="Secret Wars #1–9"></label>
+    <label class="wide">One-line blurb<input name="blurb"></label>
+    <label class="wide">Synopsis<textarea name="synopsis" rows="3"></textarea></label>
+    <label class="wide">Issues inside, one per line (for the reading tracker)<textarea name="issues" rows="3" placeholder="Secret Wars #1&#10;Secret Wars #2"></textarea></label>
+  </div>
+  <footer><button type="button" id="export" title="Your additions live in this browser. Download a comics.json with them in, to keep them in the project.">Download comics.json</button><span></span><button value="cancel" formnovalidate>Cancel</button><button class="go" value="save">Add to shelf</button></footer>
+</form></dialog>
 
 <script type="importmap">
 { "imports": {
@@ -51,9 +126,20 @@ import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { makeDisplay } from './display.js';
 
 // ---- Your comics live in comics.json (cover image, spine colours, owned/wishlist). ----
 const COMICS = await fetch('comics.json').then(r => r.json()); // owned → top shelf, wishlist → bottom
+// Books added with "+ Add a comic" live in this browser (localStorage) until you download a new comics.json.
+const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem('shelf.' + k)); localStorage.setItem('shelf.' + k, JSON.stringify(v)); return true; } catch { return v === undefined ? null : false; } };
+const ADDED = store('added') ?? [];
+for (const c of ADDED) COMICS.push({ ...c, added: true });
+// Reading tracker, per book title: which issues are read, and whether it's the one you're reading now.
+const READ = store('read') ?? {};
+const rec = c => READ[c.title] ??= { r: [], now: false };
+const isReading = c => !!READ[c.title]?.now;
+// Optional 3D models for the display spot on top of the shelf (display.json: [] until you add one).
+const DISPLAY = await fetch('display.json').then(r => r.ok ? r.json() : [], () => []);
 // Spine size from the real book: page count sets thickness, compact editions are shorter,
 // and a single issue ("format": "single") is a thin stapled floppy, about 3 mm thick.
 // Keep in sync with spine_size() in build_room.py (it bakes these books' shadows).
@@ -120,7 +206,16 @@ function fillerSpineTex(r) { // anonymous comics for the bottom shelf: colour, p
   return tex(cv);
 }
 const coverLoader = new THREE.TextureLoader();
-const coverTex = c => { const t = coverLoader.load(c.cover); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+const coverTex = c => {
+  if (!c.cover) {                                        // added without a picture: a plain printed cover
+    const [cv, x] = canvas(600, 900);
+    x.fillStyle = c.spine; x.fillRect(0, 0, 600, 900);
+    x.fillStyle = c.ink; x.font = '400 64px Impact, sans-serif'; const y = wrap(x, c.title.toUpperCase(), 50, 200, 500, 70);
+    x.font = 'italic 400 28px Georgia, serif'; if (c.writer) x.fillText(c.writer, 50, y + 70);
+    return tex(cv);
+  }
+  const t = coverLoader.load(c.cover); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+};
 function infoTex(c) {
   const [cv, x] = canvas(600, 900);
   x.fillStyle = '#f4ecdc'; x.fillRect(0, 0, 600, 900);
@@ -152,8 +247,8 @@ function synopsisTex(c) {
 // gallery at the back of a real trade paperback). Each cell shows its label straight away; the cover
 // is painted in when its image arrives, so a missing image never blanks the page.
 const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
-function issuesTex(c, items, first, total) {
-  const [cv, x] = canvas(600, 900), t = tex(cv);
+function issuesTex(c, items, first, total, offset = 0) {
+  const [cv, x] = canvas(600, 900), t = tex(cv), read = new Set(READ[c.title]?.r ?? []);
   x.fillStyle = '#f4ecdc'; x.fillRect(0, 0, 600, 900);
   x.fillStyle = '#111'; x.font = '600 18px system-ui, sans-serif';
   if (!items.length) return t;                         // nothing continues onto this page: leave it blank
@@ -167,13 +262,21 @@ function issuesTex(c, items, first, total) {
       x.fillStyle = '#4a4a4a'; x.font = `600 ${small ? 13 : 15}px system-ui, sans-serif`; x.textAlign = 'center';
       x.fillText(it.label, sx + sw / 2, sy + sh + (small ? 22 : 26)); x.textAlign = 'left';
     };
-    x.strokeStyle = 'rgba(0,0,0,.12)'; x.strokeRect(sx + 0.5, sy + 0.5, sw - 1, sh - 1); label();
-    loadImg(it.img).then(img => {
+    const badge = (ex = sx + sw, ey = sy) => {          // read issues get a green tick on the cover's top-right corner
+      if (!read.has(offset + k)) return;
+      const r = small ? 15 : 19, bx = ex - r - 4, by = ey + r + 4;
+      x.fillStyle = '#1f7a52'; x.beginPath(); x.arc(bx, by, r, 0, 7); x.fill();
+      x.strokeStyle = '#fff'; x.lineWidth = r * 0.24; x.lineCap = 'round'; x.beginPath();
+      x.moveTo(bx - r * 0.45, by); x.lineTo(bx - r * 0.1, by + r * 0.38); x.lineTo(bx + r * 0.5, by - r * 0.35); x.stroke();
+      t.needsUpdate = true;
+    };
+    x.strokeStyle = 'rgba(0,0,0,.12)'; x.strokeRect(sx + 0.5, sy + 0.5, sw - 1, sh - 1); label(); if (!it.img) badge();
+    if (it.img) loadImg(it.img).then(img => {           // books you add yourself may have no issue covers
       const f = Math.min(sw / img.width, sh / img.height), iw = img.width * f, ih = img.height * f;
       x.fillStyle = '#f4ecdc'; x.fillRect(sx - 1, sy - 1, sw + 2, sh + 2);
       x.save(); x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = 10; x.shadowOffsetY = 4;
       x.drawImage(img, sx + (sw - iw) / 2, sy + sh - ih, iw, ih); x.restore();  // stand on the caption line
-      t.needsUpdate = true;
+      badge(sx + (sw + iw) / 2, sy + sh - ih); t.needsUpdate = true;
     }, () => console.warn('issue cover missing:', it.img));
   });
   return t;
@@ -230,10 +333,12 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 // room: modelled + light-baked in Blender (build_room.py). baked_* meshes carry their
 // lighting in the texture, so they're shown unlit; emit_* are the LED strips and light lines.
+const bakedMats = [], emitMats = [], EMIT = new THREE.Color('#ffd9b0');
 new GLTFLoader().load('room.glb', gltf => {
   gltf.scene.traverse(o => {
-    if (o.isMesh && o.name.startsWith('baked_')) o.material = new THREE.MeshBasicMaterial({ map: o.material.map });
-    if (o.isMesh && o.name.startsWith('emit_')) o.material = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffd9b0').multiplyScalar(4) }); // hot enough to bloom
+    if (o.isMesh && o.name.startsWith('baked_')) bakedMats.push(o.material = new THREE.MeshBasicMaterial({ map: o.material.map }));
+    else if (o.isMesh && o.parent?.name.startsWith('baked_')) bakedMats.push(o.material); // multi-material parts (the slats): dimmed with the room
+    if (o.isMesh && o.name.startsWith('emit_')) emitMats.push(o.material = new THREE.MeshBasicMaterial({ color: EMIT.clone().multiplyScalar(4) })); // hot enough to bloom
   });
   scene.add(gltf.scene);
   document.body.classList.add('ready');
@@ -242,13 +347,18 @@ new GLTFLoader().load('room.glb', gltf => {
 
 // live LED strips for the comics: same places as the baked ones (under the cap, top and low shelf)
 RectAreaLightUniformsLib.init();
-for (const y of [2.02, 0.895]) {
+const leds = [2.02, 0.895].map(y => {
   const led = new THREE.RectAreaLight('#ffc48a', 7, 3.3, 0.04);
-  led.position.set(0, y - 0.035, 0.34); led.lookAt(0, y - 1, 0.34); scene.add(led);
-}
-scene.add(new THREE.HemisphereLight('#c8d0ff', '#1a1410', 0.25));
+  led.position.set(0, y - 0.035, 0.34); led.lookAt(0, y - 1, 0.34); scene.add(led); return led;
+});
+const hemi = new THREE.HemisphereLight('#c8d0ff', '#1a1410', 0.25); scene.add(hemi);
+const disp = makeDisplay(scene, DISPLAY);              // your 3D models on top of the shelf (display.js, display.json)
 // key light that rides with the camera: only on while you hold a book, so it shades as you turn it
 const handLight = new THREE.DirectionalLight('#fff4e6', 0); handLight.position.set(1, 1.5, 2); camera.add(handLight);
+// lights off: the room goes dark and your cursor becomes a torch. It lights the books (they're live
+// materials), not the room, whose light is baked into its textures.
+const torch = new THREE.SpotLight('#ffe2b8', 0, 12, 0.22, 0.7, 1.4);
+camera.add(torch); scene.add(torch.target);
 
 // ---------- comics on the shelf ----------
 // Every comic is one solid box: spine (+z) faces the room, front cover on +x, back cover on -x.
@@ -286,7 +396,10 @@ function shelve(list, x, baseY) {
     part(w, BD, [Bd, Bd, Bd, Bd, SP, Bd], 0, d / 2 - BD / 2);             // spine, wraps both boards
     // invisible copy that stays in the slot, so hover doesn't flicker while the book slides out
     const hit = box(w, h, d, new THREE.MeshBasicMaterial({ visible: false }), m.position.x, m.position.y, m.position.z);
-    m.userData = { c, w, h, d, faces, home: m.position.clone(), lift: 0, glow: 0 };
+    // ribbon bookmark: comes out of the top and hangs down the spine, gold so it shows on any colour
+    const ribbon = new THREE.Mesh(new THREE.BoxGeometry(Math.min(0.016, w * 0.4), 0.3, 0.002), new THREE.MeshStandardMaterial({ color: '#e8c07a', roughness: 0.45, emissive: '#e8c07a', emissiveIntensity: 0.15 }));
+    ribbon.position.set(w / 2 - BOARD - Math.min(0.016, w * 0.4) / 2 - 0.004, h / 2 - 0.15 + 0.012, d / 2 + 0.0015); ribbon.visible = isReading(c); m.add(ribbon);
+    m.userData = { c, w, h, d, faces, home: m.position.clone(), lift: 0, glow: 0, ribbon, base: faces.map(f => f.color.clone()), dim: 0, pick: 0, match: true };
     hit.userData.book = m.userData.book = m;
     comics.push(m); hitboxes.push(hit, m);
     x += w + 0.012;
@@ -298,12 +411,45 @@ shelve(COMICS.filter(c => c.status !== 'wishlist'), -1.58, 0.92);
 let fx = shelve(COMICS.filter(c => c.status === 'wishlist'), -1.6, -0.25) + 0.04;
 const fillerPages = pageEdgeTex({ pages: 200 });
 const fillerEdge = new THREE.MeshStandardMaterial({ map: fillerPages, bumpMap: fillerPages, color: '#8c8c8c', roughness: 0.9 });
+const fillerMats = [fillerEdge], FILLER = new THREE.Color('#8c8c8c');                         // dimmed with the rest while you search
 for (const r = rand(11); ;) {
   const w = 0.1 + r() * 0.08, h = 0.8 + r() * 0.16, d = 0.6;
   if (fx + w > 1.55) break;
-  box(w, h, d, [fillerEdge, fillerEdge, fillerEdge, fillerEdge, new THREE.MeshStandardMaterial({ map: fillerSpineTex(r), roughness: 0.6, color: '#8c8c8c' }), fillerEdge], fx + w / 2, -0.25 + h / 2, 0.33 - d / 2);
+  const sm = new THREE.MeshStandardMaterial({ map: fillerSpineTex(r), roughness: 0.6, color: '#8c8c8c' }); fillerMats.push(sm);
+  box(w, h, d, [fillerEdge, fillerEdge, fillerEdge, fillerEdge, sm, fillerEdge], fx + w / 2, -0.25 + h / 2, 0.33 - d / 2);
   fx += w + 0.008;
 }
+
+// ---------- collection plaque: a brass plate at the end of the top shelf, with your totals ----------
+const plaqueCv = canvas(1024, 560), plaqueTex = tex(plaqueCv[0]);
+function drawPlaque() {
+  const x = plaqueCv[1], own = COMICS.filter(c => c.status !== 'wishlist'), want = COMICS.length - own.length;
+  const issues = own.reduce((n, c) => n + c.issues.length, 0), pages = own.reduce((n, c) => n + (+c.pages || 0), 0);
+  const read = own.reduce((n, c) => n + (READ[c.title]?.r.length ?? 0), 0), now = own.filter(isReading).map(c => c.title);
+  const g = x.createLinearGradient(0, 0, 1024, 560);
+  g.addColorStop(0, '#7a5a26'); g.addColorStop(0.45, '#d9b46a'); g.addColorStop(0.55, '#c59c4f'); g.addColorStop(1, '#6e4f1f');
+  x.fillStyle = g; x.fillRect(0, 0, 1024, 560);
+  x.strokeStyle = 'rgba(60,40,10,.7)'; x.lineWidth = 6; x.strokeRect(22, 22, 980, 516);
+  x.fillStyle = '#3a2a10'; x.textAlign = 'center';
+  x.font = '600 40px Georgia, serif'; x.fillText('ACE’S COLLECTION', 512, 92);
+  x.fillRect(412, 116, 200, 3);
+  const col = (n, l, cx) => { x.font = '400 120px Impact, sans-serif'; x.fillText(n.toLocaleString(), cx, 268); x.font = '600 34px Georgia, serif'; x.fillText(l, cx, 320); };
+  col(own.length, own.length === 1 ? 'BOOK' : 'BOOKS', 200); col(issues, 'ISSUES', 512); col(pages, 'PAGES', 824);
+  x.font = 'italic 400 36px Georgia, serif';
+  x.fillText(`${read} of ${issues} issues read · ${want} on the wishlist`, 512, 400);
+  fitFont(x, now.length ? `Now reading: ${now.join(', ')}` : 'Nothing on the go: pick one up', 'italic 400', 'Georgia, serif', 900, 36);
+  x.fillText(now.length ? `Now reading: ${now.join(', ')}` : 'Nothing on the go: pick one up', 512, 470);
+  plaqueTex.needsUpdate = true;
+}
+drawPlaque();
+const plaque = new THREE.Group();
+const plate = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.274, 0.012), [...Array(4).fill(new THREE.MeshStandardMaterial({ color: '#8a6a30', metalness: 0.8, roughness: 0.35 })),
+  new THREE.MeshStandardMaterial({ map: plaqueTex, metalness: 0.55, roughness: 0.38, emissiveMap: plaqueTex, emissive: '#ffffff', emissiveIntensity: 0.12 }), // a touch of self-light keeps it readable
+  new THREE.MeshStandardMaterial({ color: '#4a3a1c' })]);
+plate.position.y = 0.137 + 0.03; plate.rotation.x = -0.22; plaque.add(plate);
+const foot = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.03, 0.1), new THREE.MeshStandardMaterial({ color: '#16130f', roughness: 0.5 }));
+foot.position.y = 0.015; plaque.add(foot);
+plaque.position.set(1.08, 0.92, 0.1); plaque.rotation.y = -0.18; plaque.scale.setScalar(1.4); scene.add(plaque);
 
 // ---------- the open comic: a page block with the synopsis on top, and a paper cover that curls open ----------
 const PW = 0.8, PH = 1.2, SEG_X = 32, SEG_Y = 8, CURL = 1.4, TURN_TIME = 0.8;
@@ -354,7 +500,7 @@ function pagesFor(c) {
     const edges = pageEdgeTex(c), edgesTop = edges.clone();
     Object.assign(edgesTop, { rotation: Math.PI / 2, needsUpdate: true }); edgesTop.center.set(0.5, 0.5); // ±y faces run their v along the thickness
     pageCache.set(c, { cover: coverTex(c), info: mirror(infoTex(c)), synopsis: synopsisTex(c), back: backTex(c), edges, edgesTop,
-      galleryL: mirror(issuesTex(c, c.issues.slice(0, half(c)), true, c.issues.length)), galleryR: issuesTex(c, c.issues.slice(half(c)), false) });
+      galleryL: mirror(issuesTex(c, c.issues.slice(0, half(c)), true, c.issues.length)), galleryR: issuesTex(c, c.issues.slice(half(c)), false, 0, half(c)) });
   }
   return pageCache.get(c);
 }
@@ -381,7 +527,9 @@ const $ = s => document.querySelector(s), caption = $('#caption'), hint = $('#hi
 const pointer = new THREE.Vector2(9, 9), ray = new THREE.Raycaster();
 let hovered = null, active = null, state = 'shelf', turned = 0, token = 0;
 const camStart = V(-1.8, 1.3, 8.5), lookStart = V(-1.4, 1.1, 0);
-const camEnd = V(-0.1, 0.95, 3.8), lookEnd = V(-0.1, 0.8, 0);
+// with models on display, frame a little higher and wider so the top of the shelf is in view
+const tall = DISPLAY.length > 0, CAM_Z = tall ? 4.7 : 3.8;
+const camEnd = tall ? V(-0.1, 1.45, CAM_Z) : V(-0.1, 0.95, CAM_Z), lookEnd = tall ? V(-0.1, 1.3, 0) : V(-0.1, 0.8, 0);
 const orbit = { yaw: 0, pitch: 0, zoom: 1 };
 camera.position.copy(camStart); const look = lookStart.clone();
 let introAt = Infinity;
@@ -418,6 +566,130 @@ $('#sound').onclick = e => {
   e.target.textContent = soundOn ? 'Sound on' : 'Sound off'; e.target.setAttribute('aria-pressed', soundOn);
 };
 
+// ---------- search + filter: matches slide forward and glow, everything else dims ----------
+const filter = { q: '', f: 'all' };
+const filtering = () => !!filter.q || filter.f !== 'all';
+const words = c => [c.title, c.edition, c.publisher, c.writer, c.artist, c.collects, c.year, ...c.issues.map(i => i.label)].join(' ').toLowerCase();
+const chipOk = c => ({ all: true, owned: c.status !== 'wishlist', wishlist: c.status === 'wishlist', reading: isReading(c) })[filter.f] ?? c.publisher.toLowerCase() === filter.f;
+function applyFilter() {
+  let n = 0;
+  for (const m of comics) { const c = m.userData.c; n += m.userData.match = chipOk(c) && words(c).includes(filter.q); }
+  $('#count').textContent = filtering() ? `${n} of ${comics.length}` : '';
+}
+$('#q').addEventListener('input', e => { filter.q = e.target.value.trim().toLowerCase(); applyFilter(); });
+for (const b of document.querySelectorAll('.chip')) b.onclick = () => {
+  filter.f = b.dataset.f;
+  for (const o of document.querySelectorAll('.chip')) o.setAttribute('aria-pressed', o === b);
+  applyFilter();
+};
+addEventListener('keydown', e => { if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') { e.preventDefault(); $('#q').focus(); } });
+
+// ---------- reading tracker: tick off issues, mark the book you're reading (ribbon + plaque) ----------
+const saveRead = () => store('read', READ);
+function refreshPages(c) {                               // redraw the issue pages, live if that book is open
+  const old = pageCache.get(c); if (!old) return;
+  old.galleryL.dispose(); old.galleryR.dispose();
+  old.galleryL = mirror(issuesTex(c, c.issues.slice(0, half(c)), true, c.issues.length));
+  old.galleryR = issuesTex(c, c.issues.slice(half(c)), false, 0, half(c));
+  if (active?.userData.c === c) {
+    leaves[1].userData.back.material.map = old.galleryL; block.material[4].map = old.galleryR;
+    leaves[1].userData.back.material.needsUpdate = block.material[4].needsUpdate = true;
+  }
+}
+function showProgress(c) {
+  const r = rec(c), n = c.issues.length;
+  $('#prog').textContent = n ? `${r.r.length} of ${n} issues read` : 'No issue list for this book';
+  $('#track .bar b').style.width = n ? `${100 * r.r.length / n}%` : '0';
+}
+function fillTracker(c) {
+  const r = rec(c), own = c.status !== 'wishlist', n = c.issues.length;
+  $('#reading').hidden = !own;                           // you can't read what you don't have yet
+  $('#remove').hidden = !c.added;
+  $('#now').checked = r.now; showProgress(c);
+  $('#issueList').replaceChildren(...c.issues.map((it, i) => {
+    const li = document.createElement('li'), l = document.createElement('label'), cb = document.createElement('input');
+    cb.type = 'checkbox'; cb.checked = r.r.includes(i);
+    cb.onchange = () => { r.r = cb.checked ? [...r.r, i].sort((a, b) => a - b) : r.r.filter(k => k !== i); trackerChanged(c); };
+    l.append(cb, it.label); li.append(l); return li;
+  }));
+  $('#allRead').hidden = $('#noneRead').hidden = !n;
+}
+function trackerChanged(c) {
+  saveRead(); refreshPages(c); showProgress(c); drawPlaque();
+  for (const m of comics) m.userData.ribbon.visible = isReading(m.userData.c);
+  applyFilter();
+}
+$('#now').onchange = e => { rec(active.userData.c).now = e.target.checked; trackerChanged(active.userData.c); };
+$('#allRead').onclick = () => { const c = active.userData.c; rec(c).r = c.issues.map((_, i) => i); trackerChanged(c); fillTracker(c); };
+$('#noneRead').onclick = () => { const c = active.userData.c; rec(c).r = []; trackerChanged(c); fillTracker(c); };
+$('#remove').onclick = () => {
+  const c = active.userData.c;
+  if (!confirm(`Take “${c.title}” off the shelf? This removes it from this browser.`)) return;
+  store('added', ADDED.filter(a => a.id !== c.id)); location.reload();
+};
+
+// ---------- + Add a comic: look it up by ISBN on Open Library, or fill it in ----------
+const dlg = $('#add'), form = dlg.querySelector('form'), F = n => form.elements[n], msg = $('#lookmsg');
+let coverData = null;                                    // the cover, shrunk to a JPEG data URL so it fits in localStorage
+const shrink = async blob => {
+  const img = await createImageBitmap(blob), w = Math.min(455, img.width), [cv, x] = canvas(w, Math.round(img.height * w / img.width));
+  x.drawImage(img, 0, 0, cv.width, cv.height); return cv.toDataURL('image/jpeg', 0.85);
+};
+const showCover = d => { coverData = d; $('#preview').src = d || ''; $('#preview').style.display = d ? 'block' : 'none'; };
+$('#addLink').onclick = e => { e.preventDefault(); form.reset(); showCover(null); msg.textContent = 'Type the ISBN and press Look up: title, pages and cover fill in by themselves. Or fill it in yourself.'; dlg.showModal(); };
+F('file').onchange = async e => { if (e.target.files[0]) showCover(await shrink(e.target.files[0])); };
+async function lookup() {
+  const isbn = F('isbn').value.replace(/[^0-9Xx]/g, '');
+  if (isbn.length !== 10 && isbn.length !== 13) { msg.textContent = 'An ISBN is 10 or 13 digits, on the back cover by the barcode.'; return; }
+  if (COMICS.some(c => String(c.isbn) === isbn)) { msg.textContent = 'That one is already on your shelf.'; return; }
+  msg.textContent = 'Looking it up…';
+  try {
+    const d = (await fetch(`https://openlibrary.org/api/books?bibkeys=ISBN:${isbn}&format=json&jscmd=data`).then(r => r.json()))[`ISBN:${isbn}`];
+    if (!d) { msg.textContent = 'Open Library doesn’t know that ISBN yet. Fill it in below and pick a cover image.'; return; }
+    const [, title, edition] = d.title.match(/^(.*?)\s*(?:\[(.*)\])?$/);    // "Secret Wars [Marvel Premier Collection]"
+    const blob = [d.title, d.subtitle, ...(d.publishers ?? []).map(p => p.name), ...(d.subjects ?? []).map(s => s.name)].join(' ');
+    F('title').value = d.subtitle ? `${title}: ${d.subtitle}` : title;
+    if (edition) F('edition').value = edition;
+    if (/marvel/i.test(blob)) F('publisher').value = 'Marvel'; else if (/\bDC\b/.test(blob)) F('publisher').value = 'DC';
+    if (/premier collection|compact/i.test(blob)) F('format').value = 'compact';
+    if (d.authors?.[0]) F('writer').value = d.authors[0].name;
+    if (d.number_of_pages) F('pages').value = d.number_of_pages;
+    const year = d.publish_date?.match(/\d{4}/)?.[0]; if (year) F('year').value = year;
+    const res = await fetch(`https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg?default=false`);
+    if (res.ok) showCover(await shrink(await res.blob()));
+    msg.textContent = res.ok ? 'Found it. Check the details, then add it.' : 'Found the book but no cover: pick a cover image below.';
+  } catch { msg.textContent = 'Couldn’t reach Open Library. Fill it in below instead.'; }
+}
+$('#lookup').onclick = lookup;
+F('isbn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); lookup(); } });
+const inkFor = hex => { const c = new THREE.Color(hex); return c.r * 0.3 + c.g * 0.59 + c.b * 0.11 > 0.5 ? '#151515' : '#f3e3c3'; };
+dlg.addEventListener('close', () => {
+  if (dlg.returnValue !== 'save') return;
+  const v = n => F(n).value.trim(), isbn = v('isbn').replace(/[^0-9Xx]/g, '');
+  const c = {
+    id: Date.now(), title: v('title'), edition: v('edition'), publisher: v('publisher'), year: +v('year') || '', writer: v('writer'), artist: v('artist'),
+    pages: +v('pages') || 200, format: v('format'), collects: v('collects'), isbn: isbn || undefined,
+    cover: coverData ?? '', spine: v('spine'), ink: inkFor(v('spine')), status: v('status'),
+    blurb: v('blurb') || ' ', synopsis: v('synopsis') || 'No synopsis yet.',
+    issues: v('issues') ? v('issues').split('\n').map(s => s.trim()).filter(Boolean).map(label => ({ label })) : undefined,
+  };
+  if (!c.title) return;
+  if (!store('added', [...ADDED, c])) return alert('This browser has no room left to store that cover. Try a smaller image.');
+  location.reload();                                     // the shelf lays itself out again with the new book
+});
+$('#export').onclick = () => {                           // comics.json with your additions in, ready to drop into the project
+  const all = COMICS.map(({ added, id, ...c }) => c);
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([JSON.stringify(all, null, 2) + '\n'], { type: 'application/json' })), download: 'comics.json' });
+  a.click(); URL.revokeObjectURL(a.href);
+};
+
+// ---------- lights off: the room goes dark, your cursor is a torch ----------
+let night = store('night') === true, nightK = +night;
+const lightsLink = $('#lights');
+const showLights = () => { lightsLink.textContent = night ? 'Lights on' : 'Lights off'; lightsLink.setAttribute('aria-pressed', night); };
+lightsLink.onclick = e => { e.preventDefault(); night = !night; store('night', night); showLights(); };
+showLights();
+
 const HINTS = {
   shelf: hint.textContent,
   inspect: 'Drag to turn it around · click it to open · click outside or Esc to put it back',
@@ -431,7 +703,7 @@ function take(m) {
   if (state !== 'shelf') return;
   active = m; const t = ++token;
   Object.assign(spin, { x: 0, y: 0, tx: 0, ty: 0.5 });  // arrives in a three-quarter view, spine showing
-  hovered = null; caption.classList.remove('on');
+  hovered = null; caption.classList.remove('on'); fillTracker(m.userData.c);
   document.body.classList.add('open'); document.body.style.cursor = '';
   setState('taking'); hint.textContent = HINTS.inspect;
   setTimeout(() => { if (t === token) setState('inspect'); }, 700);
@@ -524,7 +796,7 @@ $('#back').onclick = putBack;
 
 function resize() {
   camera.aspect = innerWidth / innerHeight;
-  camEnd.z = 3.8 * Math.max(1, 1.5 / camera.aspect);
+  camEnd.z = CAM_Z * Math.max(1, 1.5 / camera.aspect);
   camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight);
   composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth, innerHeight); bloom.resolution.set(innerWidth, innerHeight);
 }
@@ -553,16 +825,21 @@ renderer.setAnimationLoop(() => {
   if (state === 'shelf' && !dragged) {
     ray.setFromCamera(pointer, camera);
     const hit = ray.intersectObjects(hitboxes)[0]?.object.userData.book ?? null;
-    if (hit !== hovered) {
-      hovered = hit; document.body.style.cursor = hit ? 'pointer' : '';
+    const shown = hit ?? disp.hit(ray);                  // a book, else a model on display, else nothing
+    if (hit !== hovered || shown !== disp.hovered && !hit) {
+      hovered = hit; disp.hovered = hit ? null : shown; document.body.style.cursor = hit ? 'pointer' : '';
+      const pill = caption.querySelector('i'), line = caption.querySelector('span');
       if (hit) {
-        const c = hit.userData.c;
+        const c = hit.userData.c, want = c.status === 'wishlist', r = READ[c.title];
         caption.querySelector('h3').textContent = c.title;
-        const pill = caption.querySelector('i'), want = c.status === 'wishlist';
         pill.textContent = want ? 'Wishlist' : 'Owned'; pill.classList.toggle('want', want);
-        caption.querySelector('span').textContent = `${c.publisher} · ${c.writer} · ${c.year}`;
+        const prog = isReading(c) ? ' · Reading now' : r?.r.length ? ` · ${r.r.length}/${c.issues.length} read` : '';
+        line.textContent = [c.publisher, c.writer, c.year].filter(Boolean).join(' · ') + prog;
+      } else if (shown) {
+        caption.querySelector('h3').textContent = shown.userData.name;
+        pill.textContent = 'On display'; pill.classList.add('want'); line.textContent = shown.userData.note ?? '';
       }
-      caption.classList.toggle('on', !!hit);
+      caption.classList.toggle('on', !!shown);
     }
   }
   viewTarget();
@@ -579,14 +856,30 @@ renderer.setAnimationLoop(() => {
       damp(m.position, u.home, 7, dt); dampQ(m.quaternion, IDENT, 7, dt); dampS(m, 1, 7, dt);
     } else if (m !== active) {
       u.lift = THREE.MathUtils.damp(u.lift, m === hovered ? 1 : 0, 8, dt);
-      m.position.set(u.home.x, u.home.y + 0.03 * u.lift, u.home.z + 0.5 * u.lift);
+      u.pick = THREE.MathUtils.damp(u.pick, filtering() && u.match ? 1 : 0, 6, dt);  // search hits step forward
+      m.position.set(u.home.x, u.home.y + 0.03 * u.lift, u.home.z + 0.5 * u.lift + 0.1 * u.pick);
       m.quaternion.setFromAxisAngle(Y, -0.6 * u.lift ** 3); // turn late, once it's clear of its neighbours
       dampS(m, 1, 7, dt);                                  // finishes shrinking back if the return ran out of time
     }
     // lit like the open pages while in your hands, so the swap doesn't flash
-    u.glow = THREE.MathUtils.damp(u.glow, m === active && (state === 'taking' || state === 'opening') ? 1 : m === active && state === 'inspect' ? 0.45 : m === hovered ? 0.3 : u.c.status === 'wishlist' ? 0.2 : 0, 6, dt); // locked books keep a faint glow
-    for (const f of u.faces) f.emissiveIntensity = u.glow; // boards glow in their own colour (emissive = colour, no map)
+    u.glow = THREE.MathUtils.damp(u.glow, m === active && (state === 'taking' || state === 'opening') ? 1 : m === active && state === 'inspect' ? 0.45 : m === hovered ? 0.3 : u.pick > 0.5 ? 0.25 : u.c.status === 'wishlist' ? 0.2 : 0, 6, dt); // locked books keep a faint glow
+    u.dim = THREE.MathUtils.damp(u.dim, filtering() && !u.match && m !== active ? 1 : 0, 6, dt);
+    u.faces.forEach((f, i) => { f.emissiveIntensity = u.glow * (1 - u.dim); f.color.copy(u.base[i]).multiplyScalar(1 - 0.8 * u.dim); }); // boards glow in their own colour (emissive = colour, no map)
   }
+  const fillerDim = THREE.MathUtils.damp(fillerMats[0].userData.dim ?? 0, filtering() ? 1 : 0, 6, dt);
+  for (const f of fillerMats) { f.userData.dim = fillerDim; f.color.copy(FILLER).multiplyScalar(1 - 0.8 * fillerDim); }
+  disp.update(dt);
+
+  // lights off: dim the baked room and the LEDs, hand the books over to the torch
+  nightK = THREE.MathUtils.damp(nightK, +night, 3, dt);
+  const day = 1 - nightK;
+  for (const b of bakedMats) b.color.setScalar(0.1 + 0.9 * day);
+  for (const e of emitMats) e.color.copy(EMIT).multiplyScalar(0.06 + 3.94 * day);
+  for (const l of leds) l.intensity = 7 * day;
+  hemi.intensity = 0.06 + 0.19 * day; scene.environmentIntensity = 0.04 + 0.08 * day;
+  ray.setFromCamera(Math.abs(pointer.x) > 1 ? tmpV.set(0, 0, 0) : pointer, camera); // no mouse yet: shine at the middle
+  torch.target.position.copy(ray.ray.origin).addScaledVector(ray.ray.direction, 5);
+  torch.intensity = nightK * (state === 'shelf' || state === 'returning' ? 60 : 0);
 
   // the open book follows the view; the cover curls open/closed at a fixed speed
   if (openGroup.visible) {
