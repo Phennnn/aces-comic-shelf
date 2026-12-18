@@ -30,7 +30,7 @@
   #tools{position:fixed;top:14px;left:50%;transform:translateX(-50%);display:flex;gap:6px;align-items:center;transition:opacity .4s}
   body.open #tools{opacity:0;pointer-events:none}
   #q{width:230px;padding:8px 14px;border-radius:99px;border:1px solid rgba(239,230,214,.2);background:rgba(10,10,12,.85);color:inherit;font:inherit;font-size:13px;backdrop-filter:blur(10px)}
-  #q::placeholder{color:rgba(239,230,214,.45)}
+  #q::placeholder{color:rgba(239,230,214,.62)}
   .chip{padding:7px 11px;border-radius:99px;border:1px solid rgba(239,230,214,.18);background:rgba(10,10,12,.85);color:rgba(239,230,214,.8);font:inherit;font-size:12px;cursor:pointer}
   .chip[aria-pressed=true]{background:#ffcf8a;color:#0b0b0d;border-color:#ffcf8a}
   #count{font-size:12px;min-width:54px;padding:4px 8px;border-radius:99px;background:rgba(10,10,12,.85)}
@@ -60,7 +60,7 @@
   dialog button{font:inherit;font-size:13px;color:inherit;background:rgba(239,230,214,.08);border:1px solid rgba(239,230,214,.25);border-radius:99px;padding:8px 16px;cursor:pointer}
   dialog button.go{background:#ffcf8a;color:#0b0b0d;border-color:#ffcf8a;font-weight:600}
   #lookmsg{min-height:18px;margin:0 0 10px;font-size:12px;opacity:.75}
-  #preview{display:none;float:right;width:86px;margin:0 0 8px 12px;border-radius:3px;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+  #preview{display:none;float:right;width:86px;height:129px;background:center/cover no-repeat;margin:0 0 8px 12px;border-radius:3px;box-shadow:0 4px 14px rgba(0,0,0,.5)}
   dialog footer{display:flex;gap:8px;align-items:center;margin-top:16px}
   dialog footer span{flex:1}
   /* narrower screens: the search bar drops below the menu; on phones it wraps, and the tracker sits at the bottom */
@@ -96,7 +96,7 @@
   <button id="remove" class="danger" hidden>Remove from shelf</button>
 </aside>
 <dialog id="add"><form method="dialog">
-  <img id="preview" alt="Cover preview">
+  <div id="preview" role="img" aria-label="Cover preview"></div>
   <h2>Add a comic</h2>
   <div class="isbn"><input name="isbn" inputmode="numeric" placeholder="ISBN from the back of the book (978…)" aria-label="ISBN"><button type="button" id="lookup">Look up</button></div>
   <p id="lookmsg">Type the ISBN and press Look up: title, pages and cover fill in by themselves. Or fill it in yourself.</p>
@@ -646,7 +646,7 @@ const shrink = async blob => {
   const img = await createImageBitmap(blob), w = Math.min(455, img.width), [cv, x] = canvas(w, Math.round(img.height * w / img.width));
   x.drawImage(img, 0, 0, cv.width, cv.height); return cv.toDataURL('image/jpeg', 0.85);
 };
-const showCover = d => { coverData = d; $('#preview').src = d || ''; $('#preview').style.display = d ? 'block' : 'none'; };
+const showCover = d => { coverData = d; $('#preview').style.backgroundImage = d ? `url("${d}")` : ''; $('#preview').style.display = d ? 'block' : 'none'; };
 $('#addLink').onclick = e => { e.preventDefault(); form.reset(); showCover(null); msg.textContent = 'Type the ISBN and press Look up: title, pages and cover fill in by themselves. Or fill it in yourself.'; dlg.showModal(); };
 F('file').onchange = async e => { if (e.target.files[0]) showCover(await shrink(e.target.files[0])); };
 async function lookup() {
