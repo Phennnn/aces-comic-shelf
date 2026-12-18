@@ -62,6 +62,16 @@
   #preview{display:none;float:right;width:86px;margin:0 0 8px 12px;border-radius:3px;box-shadow:0 4px 14px rgba(0,0,0,.5)}
   dialog footer{display:flex;gap:8px;align-items:center;margin-top:16px}
   dialog footer span{flex:1}
+  /* narrower screens: the search bar drops below the menu; on phones it wraps, and the tracker sits at the bottom */
+  @media (max-width:1180px){#tools{top:50px}}
+  @media (max-width:640px){
+    nav{left:14px;gap:14px}
+    #tools{left:10px;right:10px;transform:none;flex-wrap:wrap;justify-content:center;gap:5px}
+    #q{width:100%;box-sizing:border-box}
+    .chip{padding:5px 9px;font-size:11px}
+    #track{left:10px;right:10px;width:auto;top:auto;bottom:10px;max-height:36vh}
+    dialog .grid{grid-template-columns:1fr}
+  }
 </style>
 </head>
 <body>
