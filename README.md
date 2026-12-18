@@ -10,6 +10,10 @@ https://github.com/Phennnn/aces-comic-shelf/raw/main/media/showcase.mp4
 | --- | --- | --- |
 | ![Inspect](media/inspect.jpg) | ![Synopsis](media/synopsis.jpg) | ![Issues](media/issues.jpg) |
 
+| Search the shelf | Track what you've read | Lights off |
+| --- | --- | --- |
+| ![Search](media/search.jpg) | ![Reading tracker](media/tracker.jpg) | ![Lights off](media/lights-off.jpg) |
+
 ## What it does
 
 - **Shelf:** a walnut slat wall with floating shelves and LED strips under each one. The room is modelled and light-baked in Blender, so it looks like a render but runs live in the browser.
@@ -19,6 +23,12 @@ https://github.com/Phennnn/aces-comic-shelf/raw/main/media/showcase.mp4
 - **Inside:** click the book to open it. The first spread has the details and a synopsis. Turn the page to see every issue the book collects, with covers, in reading order.
 - **Wishlist:** books I don't own yet sit on the shelf too, marked as wishlist.
 - **Sound:** page-turn sounds, toggled with *Sound on* in the corner.
+- **Add a comic:** *+ Add a comic*, type the ISBN from the back of the book, and Open Library fills in the title, writer, year, pages and cover. Or fill it in by hand.
+- **Search and filter:** type in the search box (or press `/`), or pick Owned, Wishlist, Reading, Marvel or DC. Matching books step forward and glow; the rest dim.
+- **Reading tracker:** with a book in your hands, tick off the issues you've read (they get a green tick on the issue pages) and mark the one you're reading now. That book gets a gold ribbon bookmark down its spine.
+- **Collection plaque:** a brass plate at the end of the top shelf with your totals: books, issues, pages, issues read, wishlist, and what you're reading.
+- **Lights off:** the room goes dark and your cursor becomes a torch.
+- **Display spot:** real 3D models (`.glb`) can stand on top of the shelf. See [Put a model on display](#put-a-model-on-display).
 
 ## Run it
 
@@ -32,7 +42,19 @@ Then open <http://localhost:5174>.
 
 ## Add a comic
 
-Add an entry to [`comics.json`](comics.json): title, publisher, writer and artist, `status` (`owned` or `wishlist`), a `cover` in `covers/`, spine colours, a synopsis, and an `issues` list (`img` + `label`) for the inside pages. For a single issue, set `"format": "single"`. It stands on the shelf as a thin stapled comic with no hard covers, and its inside shows its own cover (no `issues` list needed). After adding comics, re-run the Blender script so the shelf shadows match.
+The quick way is *+ Add a comic* on the page. Books you add that way are saved in your browser only. To make them part of the project, press *Download comics.json* in the same window and replace [`comics.json`](comics.json) with the file it gives you. Your reading progress also stays in the browser.
+
+To add one by hand, add an entry to [`comics.json`](comics.json): title, publisher, writer and artist, `status` (`owned` or `wishlist`), a `cover` in `covers/`, spine colours, a synopsis, and an `issues` list (`img` + `label`) for the inside pages. For a single issue, set `"format": "single"`. It stands on the shelf as a thin stapled comic with no hard covers, and its inside shows its own cover (no `issues` list needed). After adding comics, re-run the Blender script so the shelf shadows match.
+
+## Put a model on display
+
+Put a `.glb` file in a `models/` folder and list it in [`display.json`](display.json):
+
+```json
+[{ "src": "models/infinity-gauntlet.glb", "name": "Infinity Gauntlet", "note": "Marvel Legends", "height": 0.45 }]
+```
+
+`height` is in shelf units, where a comic is 0.96 tall. Add `"x"` (from -1.5 to 1.5) to choose its spot along the shelf. With a model listed, the camera frames a little higher so the top of the shelf is in view. Hover the model and it turns like it's on a turntable.
 
 ## How it's built
 
@@ -41,6 +63,7 @@ Add an entry to [`comics.json`](comics.json): title, publisher, writer and artis
 | The app: Three.js r170 from a CDN, no build step | [`index.html`](index.html) |
 | The room: a headless Blender script that models it, bakes the lighting and exports `room.glb` | [`build_room.py`](build_room.py) |
 | Book data | [`comics.json`](comics.json) |
+| The display spot for 3D models | [`display.js`](display.js), [`display.json`](display.json) |
 | The 30-second showcase, made with [HyperFrames](https://hyperframes.heygen.com) | [`video/`](video) |
 | The script that films the app frame by frame on a virtual clock | [`tools/capture/`](tools/capture) |
 
@@ -62,4 +85,4 @@ The music and page-turn sounds were made with ElevenLabs.
 
 ## Note on the artwork
 
-This is a personal, non-commercial fan project. Cover art and characters belong to Marvel and DC. The images are here only to show a collection I own (or want), and come from the Marvel and DC Fandom wikis.
+This is a personal, non-commercial fan project. Cover art and characters belong to Marvel and DC. The images are here only to show a collection I own (or want), and come from the Marvel and DC Fandom wikis and Open Library.
