@@ -46,6 +46,28 @@
   #track .bar b{display:block;height:100%;border-radius:2px;background:#7fd1a6;transition:width .3s}
   #track button{font:inherit;font-size:12px;color:inherit;background:rgba(239,230,214,.08);border:1px solid rgba(239,230,214,.22);border-radius:99px;padding:6px 12px;cursor:pointer;margin:2px 4px 0 0}
   #track .danger{color:#ff9a8a;border-color:rgba(255,154,138,.35)}
+  #priceRow{justify-content:space-between;margin-top:10px;padding-top:10px!important;border-top:1px solid rgba(239,230,214,.12)}
+  #price{width:92px;font:inherit;font-size:13px;color:inherit;background:#0c0c0f;border:1px solid rgba(239,230,214,.18);border-radius:8px;padding:5px 8px;text-align:right}
+  /* stats */
+  #stats .tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:18px}
+  #stats .tile{padding:12px 14px;border-radius:10px;background:#0c0c0f;border:1px solid rgba(239,230,214,.1)}
+  #stats .tile b{display:block;font:400 34px/1.05 Impact,sans-serif;color:#efe6d6}
+  #stats .tile span{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:rgba(239,230,214,.7)}
+  #stats .tile small{display:block;margin-top:3px;font-size:12px;color:rgba(239,230,214,.7)}
+  #stats h3{margin:0 0 10px;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:rgba(239,230,214,.7)}
+  #stats .bars{display:flex;align-items:flex-end;gap:2px;height:140px;padding-bottom:22px;border-bottom:1px solid rgba(239,230,214,.18);position:relative}
+  #stats .bar{flex:1;position:relative;height:100%;display:flex;align-items:flex-end;justify-content:center;cursor:default}
+  #stats .bar i{display:block;width:60%;max-width:44px;min-height:3px;background:#7fd1a6;border-radius:4px 4px 0 0}
+  #stats .bar:hover i{background:#a6e6c4}
+  #stats .bar em{position:absolute;bottom:-20px;font-style:normal;font-size:11px;color:rgba(239,230,214,.7)}
+  #stats .bar strong{position:absolute;font-size:12px;font-weight:600;color:#efe6d6;transform:translateY(-4px)}
+  #stats .bar[data-tip]:hover::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 6px);white-space:nowrap;padding:5px 9px;border-radius:7px;background:#efe6d6;color:#0b0b0d;font-size:12px;z-index:2}
+  #stats .note{margin:10px 0 0;font-size:12px;color:rgba(239,230,214,.7)}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .case{position:fixed;top:50%;transform:translateY(-50%);width:46px;height:46px;border-radius:50%;border:1px solid rgba(239,230,214,.25);background:rgba(10,10,12,.7);color:#efe6d6;font:300 30px/1 system-ui,sans-serif;cursor:pointer;backdrop-filter:blur(8px);transition:opacity .25s}
+  #prevCase{left:18px} #nextCase{right:18px}
+  .case:disabled{opacity:.25;cursor:default}
+  body.open .case{opacity:0;pointer-events:none}
   /* add a comic */
   dialog{width:min(640px,92vw);max-height:90vh;overflow:auto;padding:22px 24px;border-radius:14px;border:1px solid rgba(239,230,214,.15);background:#141318;color:inherit;font-size:13px}
   dialog::backdrop{background:rgba(0,0,0,.6);backdrop-filter:blur(3px)}
@@ -59,6 +81,10 @@
   dialog .isbn input{flex:1}
   dialog button{font:inherit;font-size:13px;color:inherit;background:rgba(239,230,214,.08);border:1px solid rgba(239,230,214,.25);border-radius:99px;padding:8px 16px;cursor:pointer}
   dialog button.go{background:#ffcf8a;color:#0b0b0d;border-color:#ffcf8a;font-weight:600}
+  #cam{position:relative;margin:4px 0 8px}
+  #cam video{width:100%;max-height:260px;object-fit:cover;border-radius:10px;background:#000;display:block}
+  #cam::after{content:'';position:absolute;left:12%;right:12%;top:50%;height:2px;background:#ff5a4a;box-shadow:0 0 8px #ff5a4a;pointer-events:none}
+  #camStop{position:absolute;right:8px;bottom:8px}
   #lookmsg{min-height:18px;margin:0 0 10px;font-size:12px;opacity:.75}
   #preview{display:none;float:right;width:86px;height:129px;background:center/cover no-repeat;margin:0 0 8px 12px;border-radius:3px;box-shadow:0 4px 14px rgba(0,0,0,.5)}
   dialog footer{display:flex;gap:8px;align-items:center;margin-top:16px}
@@ -76,7 +102,7 @@
 </style>
 </head>
 <body>
-<nav><a href="#" id="addLink">+ Add a comic</a><a href="#" id="lights" aria-pressed="false">Lights off</a><a href="#" id="sound" aria-pressed="true">Sound on</a></nav>
+<nav><a href="#" id="addLink">+ Add a comic</a><a href="#" id="statsLink">Stats</a><a href="#" id="lights" aria-pressed="false">Lights off</a><a href="#" id="sound" aria-pressed="true">Sound on</a></nav>
 <div id="tools">
   <input id="q" type="search" placeholder="Search title, writer, artist…  ( / )" aria-label="Search the shelf">
   <button class="chip" data-f="all" aria-pressed="true">All</button><button class="chip" data-f="owned" aria-pressed="false">Owned</button><button class="chip" data-f="wishlist" aria-pressed="false">Wishlist</button><button class="chip" data-f="reading" aria-pressed="false">Reading</button><button class="chip" data-f="marvel" aria-pressed="false">Marvel</button><button class="chip" data-f="dc" aria-pressed="false">DC</button>
@@ -86,6 +112,7 @@
 <div id="caption"><h3></h3><p><i></i><span></span></p></div>
 <div id="hint">Drag to look around · scroll to zoom · click a comic to take it out</div>
 <button id="back">Put it back</button>
+<button class="case" id="prevCase" aria-label="Previous bookcase" hidden>‹</button><button class="case" id="nextCase" aria-label="Next bookcase" hidden>›</button>
 <aside id="track" aria-label="Reading tracker">
   <div id="reading"><h4>Reading tracker</h4>
     <label><input type="checkbox" id="now"> Currently reading <small>(ribbon bookmark)</small></label>
@@ -93,13 +120,16 @@
     <ol id="issueList"></ol>
     <button id="allRead">Mark all read</button><button id="noneRead">Clear</button>
   </div>
+  <label id="priceRow"><span id="priceLabel">I paid</span><input id="price" type="number" min="0" step="any" inputmode="decimal" placeholder="₱"></label>
   <button id="remove" class="danger" hidden>Remove from shelf</button>
 </aside>
 <dialog id="add"><form method="dialog">
   <div id="preview" role="img" aria-label="Cover preview"></div>
   <h2>Add a comic</h2>
-  <div class="isbn"><input name="isbn" inputmode="numeric" placeholder="ISBN from the back of the book (978…)" aria-label="ISBN"><button type="button" id="lookup">Look up</button></div>
-  <p id="lookmsg">Type the ISBN and press Look up: title, pages and cover fill in by themselves. Or fill it in yourself.</p>
+  <div class="isbn"><input name="isbn" inputmode="numeric" placeholder="ISBN from the back of the book (978…)" aria-label="ISBN"><button type="button" id="scan" title="Scan the barcode on the back with your camera, or a photo of it">Scan</button><button type="button" id="lookup">Look up</button></div>
+  <div id="cam" hidden><video playsinline muted></video><button type="button" id="camStop">Stop</button></div>
+  <input type="file" id="snap" accept="image/*" capture="environment" hidden>
+  <p id="lookmsg">Scan the barcode or type the ISBN: title, pages and cover fill in by themselves. Or fill it in yourself.</p>
   <div class="grid">
     <label class="wide">Title<input name="title" required></label>
     <label>Edition<input name="edition" placeholder="Epic Collection, Omnibus…"></label>
@@ -118,6 +148,12 @@
     <label class="wide">Issues inside, one per line (for the reading tracker)<textarea name="issues" rows="3" placeholder="Secret Wars #1&#10;Secret Wars #2"></textarea></label>
   </div>
   <footer><button type="button" id="export" title="Your additions live in this browser. Download a comics.json with them in, to keep them in the project.">Download comics.json</button><span></span><button value="cancel" formnovalidate>Cancel</button><button class="go" value="save">Add to shelf</button></footer>
+</form></dialog>
+
+<dialog id="stats"><form method="dialog">
+  <h2>Your stats</h2>
+  <div id="statsBody"></div>
+  <footer><span></span><button class="go" value="close">Close</button></footer>
 </form></dialog>
 
 <script type="importmap">
@@ -149,6 +185,12 @@ for (const c of ADDED) COMICS.push({ ...c, added: true });
 const READ = store('read') ?? {};
 const rec = c => READ[c.title] ??= { r: [], now: false };
 const isReading = c => !!READ[c.title]?.now;
+const today = () => new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD, local time; when each issue was read lives in rec(c).t
+// One price per book: what you paid (owned), or the most you'd pay (wishlist). comics.json may carry
+// "price"; what you type in the tracker is kept in this browser and wins. Pesos: change CURRENCY to taste.
+const CURRENCY = 'PHP', PRICE = store('price') ?? {};
+for (const c of COMICS) if (PRICE[c.title] != null) c.price = PRICE[c.title];
+const money = n => new Intl.NumberFormat('en-PH', { style: 'currency', currency: CURRENCY, maximumFractionDigits: 0 }).format(n);
 // Optional 3D models for the display spot on top of the shelf (display.json: [] until you add one).
 const DISPLAY = await fetch('display.json').then(r => r.ok ? r.json() : [], () => []);
 // Spine size from the real book: page count sets thickness, compact editions are shorter,
@@ -345,23 +387,31 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 // room: modelled + light-baked in Blender (build_room.py). baked_* meshes carry their
 // lighting in the texture, so they're shown unlit; emit_* are the LED strips and light lines.
 const bakedMats = [], emitMats = [], EMIT = new THREE.Color('#ffd9b0');
-new GLTFLoader().load('room.glb', gltf => {
-  gltf.scene.traverse(o => {
-    if (o.isMesh && o.name.startsWith('baked_')) bakedMats.push(o.material = new THREE.MeshBasicMaterial({ map: o.material.map }));
-    else if (o.isMesh && o.parent?.name.startsWith('baked_')) bakedMats.push(o.material); // multi-material parts (the slats): dimmed with the room
-    if (o.isMesh && o.name.startsWith('emit_')) emitMats.push(o.material = new THREE.MeshBasicMaterial({ color: EMIT.clone().multiplyScalar(4) })); // hot enough to bloom
-  });
-  scene.add(gltf.scene);
+function loadRoom(url, done) {                           // room.glb, and unit2.glb for the second bookcase
+  new GLTFLoader().load(url, gltf => {
+    gltf.scene.traverse(o => {
+      if (o.isMesh && o.name.startsWith('baked_')) bakedMats.push(o.material = new THREE.MeshBasicMaterial({ map: o.material.map }));
+      else if (o.isMesh && o.parent?.name.startsWith('baked_')) bakedMats.push(o.material); // multi-material parts (the slats): dimmed with the room
+      if (o.isMesh && o.name.startsWith('emit_')) emitMats.push(o.material = new THREE.MeshBasicMaterial({ color: EMIT.clone().multiplyScalar(4) })); // hot enough to bloom
+    });
+    scene.add(gltf.scene); done?.();
+  }, undefined, err => { console.warn(url, 'failed to load', err); done?.(); });
+}
+loadRoom('room.glb', () => {
   document.body.classList.add('ready');
   introAt = performance.now() + 700; // start the dolly once the room is in
-}, undefined, err => { console.warn('room.glb failed to load', err); document.body.classList.add('ready'); introAt = 0; });
+});
 
 // live LED strips for the comics: same places as the baked ones (under the cap, top and low shelf)
 RectAreaLightUniformsLib.init();
-const leds = [2.02, 0.895].map(y => {
-  const led = new THREE.RectAreaLight('#ffc48a', 7, 3.3, 0.04);
-  led.position.set(0, y - 0.035, 0.34); led.lookAt(0, y - 1, 0.34); scene.add(led); return led;
-});
+const leds = [];
+function caseLights(ox) {
+  for (const y of [2.02, 0.895]) {
+    const led = new THREE.RectAreaLight('#ffc48a', 7, 3.3, 0.04);
+    led.position.set(ox, y - 0.035, 0.34); led.lookAt(ox, y - 1, 0.34); scene.add(led); leds.push(led);
+  }
+}
+caseLights(0);
 const hemi = new THREE.HemisphereLight('#c8d0ff', '#1a1410', 0.25); scene.add(hemi);
 const disp = makeDisplay(scene, DISPLAY);              // your 3D models on top of the shelf (display.js, display.json)
 // key light that rides with the camera: only on while you hold a book, so it shades as you turn it
@@ -387,9 +437,14 @@ function pageEdgeTex(c) {
   return tex(cv);
 }
 const BOARD = 0.007, OVERHANG = 0.012;                  // cover thickness, and how far covers stick out past the pages
-function shelve(list, x, baseY) {
+// A book that won't fit before ends[k] goes on to the second bookcase, UNIT along. Keep in sync with build_room.py.
+const UNIT = 5.3;
+function shelve(list, x0, ends, baseY) {
+  let k = 0, x = x0;
   for (const c of list) {
-    const [w, h, d] = spineSize(c), tint = c.status === 'wishlist' ? '#a0a0a0' : '#ffffff';
+    const [w, h, d] = spineSize(c);
+    if (k === 0 && x + w > ends[0]) { k = 1; x = x0; }   // ponytail: two bookcases; the second just runs long if it overfills
+    const ox = UNIT * k, tint = c.status === 'wishlist' ? '#a0a0a0' : '#ffffff';
     const face = (map, roughness = 0.6, clearcoat = 0) => new THREE.MeshPhysicalMaterial({ map, roughness, clearcoat, clearcoatRoughness: 0.3, color: tint, emissiveMap: map, emissive: tint, emissiveIntensity: 0 });
     const edges = pageEdgeTex(c), boardCol = new THREE.Color(c.spine).multiply(new THREE.Color(tint));
     const faces = [face(coverTex(c), 0.5, 0.8), face(backTex(c), 0.5, 0.8), face(spineTex(c, w, h), 0.5, 0.6), face(edges, 0.85), // glossy laminated covers
@@ -399,7 +454,7 @@ function shelve(list, x, baseY) {
     // a single issue has a paper cover flush with its pages and a plain folded spine; collections have boards
     const single = c.format === 'single', BD = single ? 0.0025 : BOARD, OV = single ? 0 : OVERHANG, SP = single ? Bd : S;
     // the pages sit back from the edges; the boards overhang them by OV on top, bottom and fore-edge
-    const m = box(w - 2 * BD, h - 2 * OV, d - OV - BD, e, x + w / 2, baseY + h / 2, 0.33 - d / 2);
+    const m = box(w - 2 * BD, h - 2 * OV, d - OV - BD, e, ox + x + w / 2, baseY + h / 2, 0.33 - d / 2);
     m.geometry.translate(0, 0, (OV - BD) / 2);
     const part = (sw, sd, mats, px, pz) => { const b = new THREE.Mesh(new THREE.BoxGeometry(sw, h, sd), mats); b.position.set(px, 0, pz); b.userData.book = m; m.add(b); }; // clicks on a board find their book
     part(BD, d - BD, [C, Bd, Bd, Bd, Bd, Bd], w / 2 - BD / 2, -BD / 2);   // front board
@@ -410,25 +465,68 @@ function shelve(list, x, baseY) {
     // ribbon bookmark: comes out of the top and hangs down the spine, gold so it shows on any colour
     const ribbon = new THREE.Mesh(new THREE.BoxGeometry(Math.min(0.016, w * 0.4), 0.3, 0.002), new THREE.MeshStandardMaterial({ color: '#e8c07a', roughness: 0.45, emissive: '#e8c07a', emissiveIntensity: 0.15 }));
     ribbon.position.set(w / 2 - BOARD - Math.min(0.016, w * 0.4) / 2 - 0.004, h / 2 - 0.15 + 0.012, d / 2 + 0.0015); ribbon.visible = isReading(c); m.add(ribbon);
-    m.userData = { c, w, h, d, faces, home: m.position.clone(), lift: 0, glow: 0, ribbon, base: faces.map(f => f.color.clone()), dim: 0, pick: 0, match: true };
+    m.userData = { c, k, w, h, d, faces, home: m.position.clone(), lift: 0, glow: 0, ribbon, base: faces.map(f => f.color.clone()), dim: 0, pick: 0, match: true };
     hit.userData.book = m.userData.book = m;
     comics.push(m); hitboxes.push(hit, m);
     x += w + 0.012;
   }
-  return x;
+  return [k, x];
 }
-shelve(COMICS.filter(c => c.status !== 'wishlist'), -1.58, 0.92);
+const [ownK] = shelve(COMICS.filter(c => c.status !== 'wishlist'), -1.58, [0.68, 1.55], 0.92); // top: yours, up to the plaque
 // bottom shelf: your wishlist (locked), then anonymous comics as filler. Keep in sync with build_room.py.
-let fx = shelve(COMICS.filter(c => c.status === 'wishlist'), -1.6, -0.25) + 0.04;
+const [wantK, wantX] = shelve(COMICS.filter(c => c.status === 'wishlist'), -1.6, [1.55, 1.55], -0.25);
+const CASES = Math.max(ownK, wantK) + 1;                 // the second bookcase only once the first is full
+if (CASES > 1) { loadRoom('unit2.glb'); caseLights(UNIT); }
 const fillerPages = pageEdgeTex({ pages: 200 });
 const fillerEdge = new THREE.MeshStandardMaterial({ map: fillerPages, bumpMap: fillerPages, color: '#8c8c8c', roughness: 0.9 });
 const fillerMats = [fillerEdge], FILLER = new THREE.Color('#8c8c8c');                         // dimmed with the rest while you search
-for (const r = rand(11); ;) {
-  const w = 0.1 + r() * 0.08, h = 0.8 + r() * 0.16, d = 0.6;
-  if (fx + w > 1.55) break;
-  const sm = new THREE.MeshStandardMaterial({ map: fillerSpineTex(r), roughness: 0.6, color: '#8c8c8c' }); fillerMats.push(sm);
-  box(w, h, d, [fillerEdge, fillerEdge, fillerEdge, fillerEdge, sm, fillerEdge], fx + w / 2, -0.25 + h / 2, 0.33 - d / 2);
-  fx += w + 0.008;
+for (let k = wantK, r = rand(11); k < CASES; k++) {    // after the wishlist, then the whole bottom shelf of the next case
+  for (let fx = k === wantK ? wantX + 0.04 : -1.6; ;) {
+    const w = 0.1 + r() * 0.08, h = 0.8 + r() * 0.16, d = 0.6;
+    if (fx + w > 1.55) break;
+    const sm = new THREE.MeshStandardMaterial({ map: fillerSpineTex(r), roughness: 0.6, color: '#8c8c8c' }); fillerMats.push(sm);
+    box(w, h, d, [fillerEdge, fillerEdge, fillerEdge, fillerEdge, sm, fillerEdge], UNIT * k + fx + w / 2, -0.25 + h / 2, 0.33 - d / 2);
+    fx += w + 0.008;
+  }
+}
+
+// ---------- stats: reading streaks and months (from the dates issues were ticked), and what it's all worth ----------
+function readingStats() {
+  const perDay = {};                                     // YYYY-MM-DD -> issues read that day
+  for (const r of Object.values(READ)) for (const d of Object.values(r.t ?? {})) perDay[d] = (perDay[d] ?? 0) + 1;
+  const day = (d, k) => { const x = new Date(d + 'T12:00'); x.setDate(x.getDate() + k); return x.toLocaleDateString('en-CA'); };
+  let streak = 0, d = perDay[today()] ? today() : day(today(), -1); // today still counts until it's over
+  while (perDay[d]) { streak++; d = day(d, -1); }
+  let best = 0, run = 0, prev = null;
+  for (const k of Object.keys(perDay).sort()) { run = prev && day(prev, 1) === k ? run + 1 : 1; best = Math.max(best, run); prev = k; }
+  const months = [], now = new Date();
+  for (let i = 5; i >= 0; i--) {
+    const m = new Date(now.getFullYear(), now.getMonth() - i, 1), key = m.toLocaleDateString('en-CA').slice(0, 7);
+    months.push({ key, label: m.toLocaleDateString('en', { month: 'short' }), long: m.toLocaleDateString('en', { month: 'long', year: 'numeric' }),
+      n: Object.entries(perDay).reduce((s, [k, v]) => s + (k.startsWith(key) ? v : 0), 0) });
+  }
+  const dated = Object.values(perDay).reduce((a, b) => a + b, 0), ticked = Object.values(READ).reduce((n, r) => n + r.r.length, 0);
+  return { streak, best, months, undated: ticked - dated };
+}
+function openStats() {
+  const st = readingStats(), own = COMICS.filter(c => c.status !== 'wishlist'), want = COMICS.filter(c => c.status === 'wishlist');
+  const pricedOwn = own.filter(c => c.price != null), value = pricedOwn.reduce((s, c) => s + c.price, 0);
+  const pricedWant = want.filter(c => c.price != null), toBuy = pricedWant.reduce((s, c) => s + c.price, 0);
+  const perIssue = pricedOwn.reduce((s, c) => s + c.issues.length, 0);
+  const max = Math.max(1, ...st.months.map(m => m.n)), cur = st.months.at(-1);
+  const tile = (big, label, small) => `<div class="tile"><span>${label}</span><b>${big}</b><small>${small}</small></div>`;
+  const esc = s => String(s).replace(/[&<>"]/g, ch => `&#${ch.charCodeAt(0)};`);
+  $('#statsBody').innerHTML = `<div class="tiles">
+    ${tile(cur.n, 'Issues this month', cur.long)}
+    ${tile(st.streak ? `${st.streak} day${st.streak > 1 ? 's' : ''}` : '0', 'Reading streak', `Best: ${st.best} day${st.best === 1 ? '' : 's'}`)}
+    ${tile(pricedOwn.length ? money(value) : '—', 'Collection value', pricedOwn.length ? `${pricedOwn.length} of ${own.length} books priced${perIssue ? ` · ${money(value / perIssue)} an issue` : ''}` : 'Add what you paid in the reading tracker')}
+    ${tile(pricedWant.length ? money(toBuy) : '—', 'Wishlist', `${want.length} book${want.length === 1 ? '' : 's'}${pricedWant.length ? ` · ${pricedWant.length} with a price` : ' · set the most you’d pay'}`)}
+  </div>
+  <h3>Issues read, last 6 months</h3>
+  <div class="bars" aria-hidden="true">${st.months.map(m => `<div class="bar" data-tip="${esc(m.long)}: ${m.n} issue${m.n === 1 ? '' : 's'}">${m.n ? `<i style="height:${100 * m.n / max}%"></i>` : ''}${m === cur && m.n ? `<strong style="bottom:${100 * m.n / max}%">${m.n}</strong>` : ''}<em>${m.label}</em></div>`).join('')}</div>
+  <table class="sr"><caption>Issues read per month</caption><tr><th>Month</th><th>Issues</th></tr>${st.months.map(m => `<tr><td>${esc(m.long)}</td><td>${m.n}</td></tr>`).join('')}</table>
+  ${st.undated > 0 ? `<p class="note">${st.undated} issue${st.undated === 1 ? '' : 's'} ticked before dates were kept ${st.undated === 1 ? 'isn’t' : 'aren’t'} in the chart.</p>` : ''}`;
+  $('#stats').showModal();
 }
 
 // ---------- collection plaque: a brass plate at the end of the top shelf, with your totals ----------
@@ -447,7 +545,8 @@ function drawPlaque() {
   const col = (n, l, cx) => { x.font = '400 120px Impact, sans-serif'; x.fillText(n.toLocaleString(), cx, 268); x.font = '600 34px Georgia, serif'; x.fillText(l, cx, 320); };
   col(own.length, own.length === 1 ? 'BOOK' : 'BOOKS', 200); col(issues, 'ISSUES', 512); col(pages, 'PAGES', 824);
   x.font = 'italic 400 36px Georgia, serif';
-  x.fillText(`${read} of ${issues} issues read · ${want} on the wishlist`, 512, 400);
+  const streak = readingStats().streak, line = `${read} of ${issues} issues read${streak ? ` · ${streak}-day streak` : ''} · ${want} on the wishlist`;
+  fitFont(x, line, 'italic 400', 'Georgia, serif', 900, 36); x.fillText(line, 512, 400);
   fitFont(x, now.length ? `Now reading: ${now.join(', ')}` : 'Nothing on the go: pick one up', 'italic 400', 'Georgia, serif', 900, 36);
   x.fillText(now.length ? `Now reading: ${now.join(', ')}` : 'Nothing on the go: pick one up', 512, 470);
   plaqueTex.needsUpdate = true;
@@ -461,6 +560,7 @@ plate.position.y = 0.137 + 0.03; plate.rotation.x = -0.22; plaque.add(plate);
 const foot = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.03, 0.1), new THREE.MeshStandardMaterial({ color: '#16130f', roughness: 0.5 }));
 foot.position.y = 0.015; plaque.add(foot);
 plaque.position.set(1.08, 0.92, 0.1); plaque.rotation.y = -0.18; plaque.scale.setScalar(1.4); scene.add(plaque);
+plaque.userData = { name: 'Your stats', pill: 'Plaque', note: 'Click for streaks, months and what it’s worth' }; // hover caption
 
 // ---------- the open comic: a page block with the synopsis on top, and a paper cover that curls open ----------
 const PW = 0.8, PH = 1.2, SEG_X = 32, SEG_Y = 8, CURL = 1.4, TURN_TIME = 0.8;
@@ -542,6 +642,12 @@ const camStart = V(-1.8, 1.3, 8.5), lookStart = V(-1.4, 1.1, 0);
 const tall = DISPLAY.length > 0, CAM_Z = tall ? 4.7 : 3.8;
 const camEnd = tall ? V(-0.1, 1.45, CAM_Z) : V(-0.1, 0.95, CAM_Z), lookEnd = tall ? V(-0.1, 1.3, 0) : V(-0.1, 0.8, 0);
 const orbit = { yaw: 0, pitch: 0, zoom: 1 };
+let atCase = 0, panX = 0;                                // which bookcase you're looking at; the camera slides to it
+const lookNow = new THREE.Vector3();
+function goCase(k) {
+  atCase = Math.max(0, Math.min(k, CASES - 1));
+  $('#prevCase').disabled = atCase === 0; $('#nextCase').disabled = atCase === CASES - 1;
+}
 camera.position.copy(camStart); const look = lookStart.clone();
 let introAt = Infinity;
 const view = { pos: new THREE.Vector3(), quat: new THREE.Quaternion(), scale: 1 };
@@ -586,6 +692,8 @@ function applyFilter() {
   let n = 0;
   for (const m of comics) { const c = m.userData.c; n += m.userData.match = chipOk(c) && words(c).includes(filter.q); }
   $('#count').textContent = filtering() ? `${n} of ${comics.length}` : '';
+  const ks = new Set(comics.filter(m => m.userData.match).map(m => m.userData.k));
+  if (CASES > 1 && filtering() && ks.size === 1) goCase([...ks][0]); // every match is in one bookcase: go there
 }
 $('#q').addEventListener('input', e => { filter.q = e.target.value.trim().toLowerCase(); applyFilter(); });
 for (const b of document.querySelectorAll('.chip')) b.onclick = () => {
@@ -620,19 +728,34 @@ function fillTracker(c) {
   $('#issueList').replaceChildren(...c.issues.map((it, i) => {
     const li = document.createElement('li'), l = document.createElement('label'), cb = document.createElement('input');
     cb.type = 'checkbox'; cb.checked = r.r.includes(i);
-    cb.onchange = () => { r.r = cb.checked ? [...r.r, i].sort((a, b) => a - b) : r.r.filter(k => k !== i); trackerChanged(c); };
+    cb.onchange = () => {
+      r.r = cb.checked ? [...r.r, i].sort((a, b) => a - b) : r.r.filter(k => k !== i);
+      if (cb.checked) (r.t ??= {})[i] = today(); else delete r.t?.[i];
+      trackerChanged(c);
+    };
     l.append(cb, it.label); li.append(l); return li;
   }));
   $('#allRead').hidden = $('#noneRead').hidden = !n;
+  $('#priceLabel').textContent = own ? 'I paid' : 'I’d pay up to';
+  $('#price').value = c.price ?? '';
 }
+$('#price').onchange = e => {
+  const c = active.userData.c, v = e.target.value.trim();
+  if (v === '' || !(+v >= 0)) { delete PRICE[c.title]; delete c.price; e.target.value = ''; } else PRICE[c.title] = c.price = +v;
+  store('price', PRICE);
+};
 function trackerChanged(c) {
   saveRead(); refreshPages(c); showProgress(c); drawPlaque();
   for (const m of comics) m.userData.ribbon.visible = isReading(m.userData.c);
   applyFilter();
 }
 $('#now').onchange = e => { rec(active.userData.c).now = e.target.checked; trackerChanged(active.userData.c); };
-$('#allRead').onclick = () => { const c = active.userData.c; rec(c).r = c.issues.map((_, i) => i); trackerChanged(c); fillTracker(c); };
-$('#noneRead').onclick = () => { const c = active.userData.c; rec(c).r = []; trackerChanged(c); fillTracker(c); };
+$('#allRead').onclick = () => {
+  const c = active.userData.c, r = rec(c), t = r.t ??= {};
+  for (let i = 0; i < c.issues.length; i++) if (!r.r.includes(i)) t[i] = today();
+  r.r = c.issues.map((_, i) => i); trackerChanged(c); fillTracker(c);
+};
+$('#noneRead').onclick = () => { const c = active.userData.c; Object.assign(rec(c), { r: [], t: {} }); trackerChanged(c); fillTracker(c); };
 $('#remove').onclick = () => {
   const c = active.userData.c;
   if (!confirm(`Take “${c.title}” off the shelf? This removes it from this browser.`)) return;
@@ -647,7 +770,7 @@ const shrink = async blob => {
   x.drawImage(img, 0, 0, cv.width, cv.height); return cv.toDataURL('image/jpeg', 0.85);
 };
 const showCover = d => { coverData = d; $('#preview').style.backgroundImage = d ? `url("${d}")` : ''; $('#preview').style.display = d ? 'block' : 'none'; };
-$('#addLink').onclick = e => { e.preventDefault(); form.reset(); showCover(null); msg.textContent = 'Type the ISBN and press Look up: title, pages and cover fill in by themselves. Or fill it in yourself.'; dlg.showModal(); };
+$('#addLink').onclick = e => { e.preventDefault(); form.reset(); showCover(null); msg.textContent = 'Scan the barcode or type the ISBN: title, pages and cover fill in by themselves. Or fill it in yourself.'; dlg.showModal(); };
 F('file').onchange = async e => { if (e.target.files[0]) showCover(await shrink(e.target.files[0])); };
 async function lookup() {
   const isbn = F('isbn').value.replace(/[^0-9Xx]/g, '');
@@ -673,6 +796,40 @@ async function lookup() {
 }
 $('#lookup').onclick = lookup;
 F('isbn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); lookup(); } });
+// scan: the barcode on the back of a book is its ISBN (EAN-13, starting 978/979). Chrome on Android and Mac
+// read barcodes natively; elsewhere (Windows) a small library does it. The live camera needs localhost or
+// https; without it, or if the camera is refused, you pick (or take) a photo of the barcode instead.
+let detector, camStream = null, scanning = 0;
+const getDetector = async () => detector ??= new ('BarcodeDetector' in window && (await BarcodeDetector.getSupportedFormats()).includes('ean_13')
+  ? BarcodeDetector : (await import('https://cdn.jsdelivr.net/npm/barcode-detector@3.2.6/ponyfill/+esm')).BarcodeDetector)({ formats: ['ean_13'] });
+const isbnIn = codes => codes.map(c => c.rawValue).find(v => /^97[89]\d{10}$/.test(v));
+function stopCam() { scanning++; camStream?.getTracks().forEach(t => t.stop()); camStream = null; $('#cam').hidden = true; }
+function scanned(isbn) { stopCam(); F('isbn').value = isbn; lookup(); }
+$('#scan').onclick = async () => {
+  msg.textContent = 'Starting the camera…';
+  try {
+    const det = getDetector();                           // start loading the reader while the camera warms up
+    camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } } });
+    const v = $('#cam video'); v.srcObject = camStream; $('#cam').hidden = false; await v.play();
+    msg.textContent = 'Hold the barcode on the back of the book up to the camera, along the red line.';
+    const run = ++scanning, d = await det;
+    while (run === scanning) {
+      const isbn = isbnIn(await d.detect(v).catch(() => []));
+      if (isbn) return scanned(isbn);
+      await new Promise(r => setTimeout(r, 200));
+    }
+  } catch { stopCam(); msg.textContent = 'No camera here, so pick or take a photo of the barcode.'; $('#snap').click(); }
+};
+$('#camStop').onclick = () => { stopCam(); msg.textContent = 'Stopped. Type the ISBN instead, or scan again.'; };
+$('#snap').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  msg.textContent = 'Reading the barcode…';
+  try {
+    const isbn = isbnIn(await (await getDetector()).detect(await createImageBitmap(f)));
+    if (isbn) scanned(isbn); else msg.textContent = 'No ISBN barcode in that photo. Try closer, flat and in focus, or type the number under it.';
+  } catch { msg.textContent = 'Couldn’t read that photo. Type the ISBN instead.'; }
+};
+dlg.addEventListener('close', stopCam);
 const inkFor = hex => { const c = new THREE.Color(hex); return c.r * 0.3 + c.g * 0.59 + c.b * 0.11 > 0.5 ? '#151515' : '#f3e3c3'; };
 dlg.addEventListener('close', () => {
   if (dlg.returnValue !== 'save') return;
@@ -792,7 +949,11 @@ renderer.domElement.addEventListener('wheel', e => {
 renderer.domElement.addEventListener('click', e => {
   if (dragged) return;                                 // that was a drag, not a click
   setPointer(e); ray.setFromCamera(pointer, camera);   // taps have no prior pointermove
-  if (state === 'shelf') { const m = ray.intersectObjects(hitboxes)[0]?.object.userData.book; if (m) take(m); return; }
+  if (state === 'shelf') {
+    const m = ray.intersectObjects(hitboxes)[0]?.object.userData.book;
+    if (m) take(m); else if (ray.intersectObject(plaque, true)[0]) openStats();
+    return;
+  }
   if (state === 'inspect') return ray.intersectObject(active)[0] ? openBook() : putBack();
   if (state !== 'open') return;
   const hit = ray.intersectObject(openGroup, true)[0];
@@ -802,8 +963,18 @@ renderer.domElement.addEventListener('click', e => {
   else if (!right && turned > 1) { turned--; pageSound(); }
   else if (!right && turned === 1) closeBook(false);
 });
-addEventListener('keydown', e => { if (e.key === 'Escape') putBack(); });
+addEventListener('keydown', e => {
+  if (e.key === 'Escape') putBack();
+  if (state === 'shelf' && CASES > 1 && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !document.querySelector('dialog[open]')) {
+    if (e.key === 'ArrowRight') goCase(atCase + 1); else if (e.key === 'ArrowLeft') goCase(atCase - 1);
+  }
+});
+if (CASES > 1) {
+  $('#prevCase').hidden = $('#nextCase').hidden = false; goCase(0);
+  $('#prevCase').onclick = () => goCase(atCase - 1); $('#nextCase').onclick = () => goCase(atCase + 1);
+}
 $('#back').onclick = putBack;
+$('#statsLink').onclick = e => { e.preventDefault(); openStats(); };
 
 function resize() {
   camera.aspect = innerWidth / innerHeight;
@@ -825,30 +996,32 @@ renderer.setAnimationLoop(() => {
 
   // camera: intro dolly, then orbit around the shelf
   const intro = now > introAt, settled = now > introAt + 2500;
+  panX = THREE.MathUtils.damp(panX, atCase * UNIT, 3, dt); lookNow.copy(lookEnd).setX(lookEnd.x + panX);
   if (intro) {
     sph.setFromVector3(tmpV.copy(camEnd).sub(lookEnd));
     sph.radius *= orbit.zoom; sph.theta += orbit.yaw; sph.phi = clamp(sph.phi - orbit.pitch, 0.6, 2.2);
-    camTo.setFromSpherical(sph).add(lookEnd);
+    camTo.setFromSpherical(sph).add(lookNow);
   } else camTo.copy(camStart);
-  damp(camera.position, camTo, settled ? 6 : 1.4, dt); damp(look, intro ? lookEnd : lookStart, settled ? 6 : 1.6, dt); camera.lookAt(look);
+  damp(camera.position, camTo, settled ? 6 : 1.4, dt); damp(look, intro ? lookNow : lookStart, settled ? 6 : 1.6, dt); camera.lookAt(look);
 
   // hover: the book slides out of its slot and turns to show its cover
   if (state === 'shelf' && !dragged) {
     ray.setFromCamera(pointer, camera);
     const hit = ray.intersectObjects(hitboxes)[0]?.object.userData.book ?? null;
-    const shown = hit ?? disp.hit(ray);                  // a book, else a model on display, else nothing
+    const shown = hit ?? disp.hit(ray) ?? (ray.intersectObject(plaque, true)[0] ? plaque : null); // a book, a model on display, the plaque
     if (hit !== hovered || shown !== disp.hovered && !hit) {
-      hovered = hit; disp.hovered = hit ? null : shown; document.body.style.cursor = hit ? 'pointer' : '';
+      hovered = hit; disp.hovered = hit ? null : shown; document.body.style.cursor = hit || shown === plaque ? 'pointer' : '';
       const pill = caption.querySelector('i'), line = caption.querySelector('span');
       if (hit) {
         const c = hit.userData.c, want = c.status === 'wishlist', r = READ[c.title];
         caption.querySelector('h3').textContent = c.title;
         pill.textContent = want ? 'Wishlist' : 'Owned'; pill.classList.toggle('want', want);
         const prog = isReading(c) ? ' · Reading now' : r?.r.length ? ` · ${r.r.length}/${c.issues.length} read` : '';
-        line.textContent = [c.publisher, c.writer, c.year].filter(Boolean).join(' · ') + prog;
+        const cost = c.price == null ? '' : want ? ` · up to ${money(c.price)}` : ` · ${money(c.price)}`;
+        line.textContent = [c.publisher, c.writer, c.year].filter(Boolean).join(' · ') + prog + cost;
       } else if (shown) {
         caption.querySelector('h3').textContent = shown.userData.name;
-        pill.textContent = 'On display'; pill.classList.add('want'); line.textContent = shown.userData.note ?? '';
+        pill.textContent = shown.userData.pill ?? 'On display'; pill.classList.add('want'); line.textContent = shown.userData.note ?? '';
       }
       caption.classList.toggle('on', !!shown);
     }
