@@ -12,19 +12,19 @@
   </head>
   <body>
     <!-- Footage: the real app, filmed frame by frame on a virtual clock (capture script in the repo's tools/). -->
-    <div id="root" data-composition-id="main" data-start="0" data-duration="32" data-width="1920" data-height="1080">
-      <video id="app" class="clip" src="assets/app.mp4" data-start="0" data-duration="30" data-track-index="0" muted playsinline></video>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="54.5" data-width="1920" data-height="1080">
+      <video id="app" class="clip" src="assets/app.mp4" data-start="0" data-duration="51.87" data-track-index="0" muted playsinline></video>
       <div id="beats" data-composition-id="beats" data-composition-src="compositions/beats.html"
-        data-start="0" data-duration="29.4" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+        data-start="0" data-duration="51.8" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
       <div id="endcard" data-composition-id="endcard" data-composition-src="compositions/endcard.html"
-        data-start="29.4" data-duration="2.6" data-track-index="0" data-track-kind="graphics" data-width="1920" data-height="1080"
+        data-start="51.8" data-duration="2.7" data-track-index="0" data-track-kind="graphics" data-width="1920" data-height="1080"
         style="z-index: 3"></div>
 
-      <audio id="music" src="assets/music.mp3" data-start="0" data-duration="32" data-track-index="2" data-volume="0.55" data-fade-out="1.2"></audio>
+      <audio id="music" src="assets/music-long.mp3" data-start="0" data-duration="54.5" data-track-index="2" data-volume="0.55" data-fade-out="1.2"></audio>
       <!-- page turns, on the frames where the pages move -->
       <audio id="turn-cover" src="assets/page-1.mp3" data-start="18.05" data-duration="1.5" data-track-index="3" data-volume="1.4"></audio>
       <audio id="turn-issues" src="assets/page-3.mp3" data-start="21.47" data-duration="1.5" data-track-index="3" data-volume="1.4"></audio>
-      <audio id="turn-close" src="assets/page-4.mp3" data-start="25.33" data-duration="1.5" data-track-index="3" data-volume="1.1"></audio>
+      <audio id="turn-close" src="assets/page-4.mp3" data-start="29.53" data-duration="1.5" data-track-index="3" data-volume="1.1"></audio>
     </div>
     <script>
       const tl = gsap.timeline({ paused: true });

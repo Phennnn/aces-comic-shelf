@@ -25,10 +25,13 @@ https://github.com/Phennnn/aces-comic-shelf/raw/main/media/showcase.mp4
 - **Inside:** click the book to open it. The first spread has the details and a synopsis. Turn the page to see every issue the book collects, with covers, in reading order.
 - **Wishlist:** books I don't own yet sit on the shelf too, marked as wishlist.
 - **Sound:** page-turn sounds, toggled with *Sound on* in the corner.
-- **Add a comic:** *+ Add a comic*, type the ISBN from the back of the book, and Open Library fills in the title, writer, year, pages and cover. Or fill it in by hand.
+- **Add a comic:** *+ Add a comic*, then **Scan** the barcode on the back of the book (or type its ISBN), and Open Library fills in the title, writer, year, pages and cover. Or fill it in by hand. Scanning uses your camera; where there's no camera, or the page isn't on `localhost` or `https`, it asks for a photo of the barcode instead.
 - **Search and filter:** type in the search box (or press `/`), or pick Owned, Wishlist, Reading, Marvel or DC. Matching books step forward and glow; the rest dim.
 - **Reading tracker:** with a book in your hands, tick off the issues you've read (they get a green tick on the issue pages) and mark the one you're reading now. That book gets a gold ribbon bookmark down its spine.
-- **Collection plaque:** a brass plate at the end of the top shelf with your totals: books, issues, pages, issues read, wishlist, and what you're reading.
+- **Collection plaque:** a brass plate at the end of the top shelf with your totals: books, issues, pages, issues read, your reading streak, wishlist, and what you're reading.
+- **Prices:** in the reading tracker, put what you paid for a book, or for a wishlist book the most you'd pay. In pesos; change `CURRENCY` in `index.html` for another currency.
+- **Stats:** click the plaque (or *Stats*) for issues read this month, your reading streak and best streak, a chart of the last six months, what the collection is worth and what the wishlist would cost.
+- **Second bookcase:** when the top shelf fills up to the plaque, new books go on a second bookcase beside the first. Slide between them with the arrows at the sides or the arrow keys; a search jumps to the case its books are in.
 - **Lights off:** the room goes dark and your cursor becomes a torch.
 - **Display spot:** real 3D models (`.glb`) can stand on top of the shelf. See [Put a model on display](#put-a-model-on-display).
 
@@ -44,7 +47,7 @@ Then open <http://localhost:5174>.
 
 ## Add a comic
 
-The quick way is *+ Add a comic* on the page. Books you add that way are saved in your browser only. To make them part of the project, press *Download comics.json* in the same window and replace [`comics.json`](comics.json) with the file it gives you. Your reading progress also stays in the browser.
+The quick way is *+ Add a comic* on the page. Books you add that way are saved in your browser only. To make them part of the project, press *Download comics.json* in the same window and replace [`comics.json`](comics.json) with the file it gives you (it carries your prices too, as `price`). Your reading progress also stays in the browser.
 
 To add one by hand, add an entry to [`comics.json`](comics.json): title, publisher, writer and artist, `status` (`owned` or `wishlist`), a `cover` in `covers/`, spine colours, a synopsis, and an `issues` list (`img` + `label`) for the inside pages. For a single issue, set `"format": "single"`. It stands on the shelf as a thin stapled comic with no hard covers, and its inside shows its own cover (no `issues` list needed). After adding comics, re-run the Blender script so the shelf shadows match.
 
@@ -63,13 +66,13 @@ Put a `.glb` file in a `models/` folder and list it in [`display.json`](display.
 | Piece | Where |
 | --- | --- |
 | The app: Three.js r170 from a CDN, no build step | [`index.html`](index.html) |
-| The room: a headless Blender script that models it, bakes the lighting and exports `room.glb` | [`build_room.py`](build_room.py) |
+| The room: a headless Blender script that models it, bakes the lighting and exports `room.glb` and `unit2.glb` (the second bookcase) | [`build_room.py`](build_room.py) |
 | Book data | [`comics.json`](comics.json) |
 | The display spot for 3D models | [`display.js`](display.js), [`display.json`](display.json) |
-| The 30-second showcase, made with [HyperFrames](https://hyperframes.heygen.com) | [`video/`](video) |
+| The showcase video, made with [HyperFrames](https://hyperframes.heygen.com) | [`video/`](video) |
 | The script that films the app frame by frame on a virtual clock | [`tools/capture/`](tools/capture) |
 
-Rebuild the room (about 14 minutes at 128 samples):
+Rebuild the room and the second bookcase, `room.glb` and `unit2.glb` (about 25 minutes at 128 samples, longer at the default 256):
 
 ```sh
 blender --background --python build_room.py
