@@ -2,7 +2,7 @@
 
 A 3D shelf for the comics I own, plus the ones I'm still hunting. Pull a book off the shelf, turn it in your hands, open it, and flip through every issue it collects.
 
-**Try it live: <https://phennnn.github.io/aces-comic-shelf/>**
+**Try it live: <https://aces-comic-shelf.vercel.app>**
 
 https://github.com/Phennnn/aces-comic-shelf/raw/main/media/showcase.mp4
 
