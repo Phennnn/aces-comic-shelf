@@ -48,6 +48,33 @@
   #track .danger{color:#ff9a8a;border-color:rgba(255,154,138,.35)}
   #priceRow{justify-content:space-between;margin-top:10px;padding-top:10px!important;border-top:1px solid rgba(239,230,214,.12)}
   #price{width:92px;font:inherit;font-size:13px;color:inherit;background:#0c0c0f;border:1px solid rgba(239,230,214,.18);border-radius:8px;padding:5px 8px;text-align:right}
+  /* your rating, note, when you bought it, what it follows */
+  #mine{margin-top:10px;padding-top:10px;border-top:1px solid rgba(239,230,214,.12)}
+  #mine .row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0}
+  #mine input,#mine select,#mine textarea{font:inherit;font-size:12.5px;color:inherit;background:#0c0c0f;border:1px solid rgba(239,230,214,.18);border-radius:8px;padding:5px 8px;min-width:0}
+  #mine select{max-width:140px} #mine textarea{width:100%;box-sizing:border-box;margin-top:6px;resize:vertical}
+  #stars button{all:unset;cursor:pointer;font-size:19px;line-height:1;padding:0 1px;color:rgba(239,230,214,.3)}
+  #stars button.on{color:#ffcf8a}
+  #stars button:focus-visible{outline:2px solid #ffcf8a;border-radius:3px}
+  #upnext{margin:8px 0 0;font-size:12px;color:rgba(239,230,214,.7)}
+  #upnext:empty{display:none}
+  /* list view */
+  #list{width:min(1000px,94vw)}
+  #list table{width:100%;border-collapse:collapse}
+  #list th{text-align:left;padding:0 8px 8px;border-bottom:1px solid rgba(239,230,214,.18);white-space:nowrap}
+  #list th button{all:unset;cursor:pointer;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:rgba(239,230,214,.7)}
+  #list th[aria-sort] button{color:#ffcf8a}
+  #list th[aria-sort=ascending] button::after{content:' ↑'} #list th[aria-sort=descending] button::after{content:' ↓'}
+  #list td{padding:7px 8px;border-bottom:1px solid rgba(239,230,214,.08);vertical-align:middle}
+  #list tbody tr:hover{background:rgba(239,230,214,.05)}
+  #list .num{text-align:right;font-variant-numeric:tabular-nums}
+  #list .cov{width:34px;height:51px;border-radius:2px;background:center/cover no-repeat;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+  #list .t{all:unset;cursor:pointer;font-weight:600} #list .t:hover,#list .t:focus-visible{color:#ffcf8a;text-decoration:underline}
+  #list small{display:block;color:rgba(239,230,214,.6)}
+  #list .pill{font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:2px 7px;border-radius:99px;color:#0b0b0d;background:#7fd1a6}
+  #list .pill.want{background:#ffcf8a}
+  select.chip{appearance:none;padding-right:11px}
+  #backup p{margin:0 0 12px;line-height:1.5;color:rgba(239,230,214,.85)}
   /* stats */
   #stats .tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:18px}
   #stats .tile{padding:12px 14px;border-radius:10px;background:#0c0c0f;border:1px solid rgba(239,230,214,.1)}
@@ -92,7 +119,9 @@
   /* narrower screens: the search bar drops below the menu; on phones it wraps, and the tracker sits at the bottom */
   @media (max-width:1180px){#tools{top:50px}}
   @media (max-width:640px){
-    nav{left:14px;gap:14px}
+    nav{left:14px;gap:12px;transition:opacity .4s} nav .long{display:none} body.open nav{opacity:0;pointer-events:none}
+    #hint{white-space:normal;width:88vw;text-align:center}
+    #list .opt{display:none}
     #tools{left:10px;right:10px;transform:none;flex-wrap:wrap;justify-content:center;gap:5px}
     #q{width:100%;box-sizing:border-box}
     .chip{padding:5px 9px;font-size:11px}
@@ -102,10 +131,11 @@
 </style>
 </head>
 <body>
-<nav><a href="#" id="addLink">+ Add a comic</a><a href="#" id="statsLink">Stats</a><a href="#" id="lights" aria-pressed="false">Lights off</a><a href="#" id="sound" aria-pressed="true">Sound on</a></nav>
+<nav><a href="#" id="addLink">+ Add<span class="long"> a comic</span></a><a href="#" id="listLink">List</a><a href="#" id="statsLink">Stats</a><a href="#" id="backupLink">Backup</a><a href="#" id="lights" aria-pressed="false">Lights off</a><a href="#" id="sound" aria-pressed="true">Sound on</a></nav>
 <div id="tools">
   <input id="q" type="search" placeholder="Search title, writer, artist…  ( / )" aria-label="Search the shelf">
   <button class="chip" data-f="all" aria-pressed="true">All</button><button class="chip" data-f="owned" aria-pressed="false">Owned</button><button class="chip" data-f="wishlist" aria-pressed="false">Wishlist</button><button class="chip" data-f="reading" aria-pressed="false">Reading</button><button class="chip" data-f="marvel" aria-pressed="false">Marvel</button><button class="chip" data-f="dc" aria-pressed="false">DC</button>
+  <select class="chip" id="sort" aria-label="Sort the shelf"><option value="shelf">Sort: as shelved</option><option value="title">Sort: title</option><option value="publisher">Sort: publisher</option><option value="year">Sort: year</option><option value="reading">Sort: reading order</option></select>
   <span id="count"></span>
 </div>
 <div id="title"><b>Ace's</b><span>Comic Shelf</span></div>
@@ -121,6 +151,13 @@
     <button id="allRead">Mark all read</button><button id="noneRead">Clear</button>
   </div>
   <label id="priceRow"><span id="priceLabel">I paid</span><input id="price" type="number" min="0" step="any" inputmode="decimal" placeholder="₱"></label>
+  <div id="mine">
+    <div class="row own"><span id="starsLabel">My rating</span><span id="stars" role="group" aria-labelledby="starsLabel"></span></div>
+    <label class="row own">Bought on<input type="date" id="bought"></label>
+    <label class="row own">Read after<select id="after"></select></label>
+    <textarea id="note" rows="2" placeholder="A note to yourself…" aria-label="Note"></textarea>
+    <p id="upnext"></p>
+  </div>
   <button id="remove" class="danger" hidden>Remove from shelf</button>
 </aside>
 <dialog id="add"><form method="dialog">
@@ -154,6 +191,20 @@
   <h2>Your stats</h2>
   <div id="statsBody"></div>
   <footer><span></span><button class="go" value="close">Close</button></footer>
+</form></dialog>
+
+<dialog id="list"><form method="dialog">
+  <h2>The collection</h2>
+  <table><thead><tr><th></th><th data-k="title"><button type="button">Title</button></th><th class="opt" data-k="publisher"><button type="button">Publisher</button></th><th class="opt" data-k="year"><button type="button">Year</button></th><th data-k="shelf"><button type="button">Shelf</button></th><th class="num" data-k="read"><button type="button">Read</button></th><th class="num opt" data-k="stars"><button type="button">Rating</button></th><th class="num opt" data-k="price"><button type="button">Price</button></th></tr></thead><tbody></tbody></table>
+  <footer><span id="listCount"></span><button class="go" value="close">Close</button></footer>
+</form></dialog>
+
+<dialog id="backup"><form method="dialog">
+  <h2>Backup</h2>
+  <p>Your reading progress, prices, ratings, notes and the books you added live only in this browser. Clearing your browser data wipes them, and another computer or phone (or another address for the shelf) starts empty.</p>
+  <p>Save a backup file now and then. Load it here to bring everything back, or to move it to another browser.</p>
+  <p id="backupMsg"></p>
+  <footer><button type="button" class="go" id="saveBackup">Save backup</button><button type="button" id="loadBackup">Load a backup…</button><input type="file" id="backupFile" accept="application/json,.json" hidden><span></span><button value="close">Close</button></footer>
 </form></dialog>
 
 <script type="importmap">
@@ -191,6 +242,33 @@ const today = () => new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD, local
 const CURRENCY = 'PHP', PRICE = store('price') ?? {};
 for (const c of COMICS) if (PRICE[c.title] != null) c.price = PRICE[c.title];
 const money = n => new Intl.NumberFormat('en-PH', { style: 'currency', currency: CURRENCY, maximumFractionDigits: 0 }).format(n);
+// Your own notes per book title: stars (1-5), note, bought (YYYY-MM-DD), after (the title it follows in reading order).
+// comics.json may carry "after" too; what you pick in the tracker wins.
+const NOTES = store('notes') ?? {};
+const note = c => NOTES[c.title] ?? {}, setNote = (c, k, v) => { const n = NOTES[c.title] ??= {}; if (v) n[k] = v; else delete n[k]; store('notes', NOTES); };
+const afterOf = c => { const t = note(c).after ?? c.after; return t ? COMICS.find(x => x.title === t && x !== c) : null; };
+const isDone = c => c.issues.length > 0 && (READ[c.title]?.r.length ?? 0) >= c.issues.length;
+// reading order: each run of books kept together (a book, then what follows it, then what follows that),
+// runs in shelf order; a loop of "read after"s just falls back to shelf order
+function readingOrder(list) {
+  const out = [], seen = new Set(), inList = new Set(list);
+  const emit = c => { if (seen.has(c)) return; seen.add(c); out.push(c); list.filter(o => afterOf(o) === c).forEach(emit); };
+  list.filter(c => !inList.has(afterOf(c))).forEach(emit);
+  list.forEach(emit); return out;
+}
+const SORTS = {
+  title: (a, b) => a.title.localeCompare(b.title),
+  publisher: (a, b) => a.publisher.localeCompare(b.publisher) || a.title.localeCompare(b.title),
+  year: (a, b) => (+a.year || 9999) - (+b.year || 9999) || a.title.localeCompare(b.title),
+};
+let sortBy = store('sort') ?? 'shelf';
+const ordered = list => sortBy === 'reading' ? readingOrder(list) : SORTS[sortBy] ? [...list].sort(SORTS[sortBy]) : list;
+// what to read next: a book that follows one you've finished or are reading, else one you haven't started
+function upNext() {
+  const cand = readingOrder(COMICS.filter(c => c.status !== 'wishlist')).filter(c => !isDone(c) && !isReading(c));
+  return cand.find(c => { const a = afterOf(c); return a && (isDone(a) || isReading(a)); }) ?? cand.find(c => !READ[c.title]?.r.length) ?? cand[0] ?? null;
+}
+const esc = s => String(s ?? '').replace(/[&<>"]/g, ch => `&#${ch.charCodeAt(0)};`);
 // Optional 3D models for the display spot on top of the shelf (display.json: [] until you add one).
 const DISPLAY = await fetch('display.json').then(r => r.ok ? r.json() : [], () => []);
 // Spine size from the real book: page count sets thickness, compact editions are shorter,
@@ -465,16 +543,30 @@ function shelve(list, x0, ends, baseY) {
     // ribbon bookmark: comes out of the top and hangs down the spine, gold so it shows on any colour
     const ribbon = new THREE.Mesh(new THREE.BoxGeometry(Math.min(0.016, w * 0.4), 0.3, 0.002), new THREE.MeshStandardMaterial({ color: '#e8c07a', roughness: 0.45, emissive: '#e8c07a', emissiveIntensity: 0.15 }));
     ribbon.position.set(w / 2 - BOARD - Math.min(0.016, w * 0.4) / 2 - 0.004, h / 2 - 0.15 + 0.012, d / 2 + 0.0015); ribbon.visible = isReading(c); m.add(ribbon);
-    m.userData = { c, k, w, h, d, faces, home: m.position.clone(), lift: 0, glow: 0, ribbon, base: faces.map(f => f.color.clone()), dim: 0, pick: 0, match: true };
+    m.userData = { c, k, w, h, d, faces, hit, home: m.position.clone(), x: m.position.x, lift: 0, glow: 0, ribbon, base: faces.map(f => f.color.clone()), dim: 0, pick: 0, match: true };
     hit.userData.book = m.userData.book = m;
     comics.push(m); hitboxes.push(hit, m);
     x += w + 0.012;
   }
   return [k, x];
 }
-const [ownK] = shelve(COMICS.filter(c => c.status !== 'wishlist'), -1.58, [0.68, 1.55], 0.92); // top: yours, up to the plaque
+const SHELVES = [[c => c.status !== 'wishlist', -1.58, [0.68, 1.55]], [c => c.status === 'wishlist', -1.6, [1.55, 1.55]]];
+const [ownK] = shelve(ordered(COMICS.filter(SHELVES[0][0])), SHELVES[0][1], SHELVES[0][2], 0.92); // top: yours, up to the plaque
 // bottom shelf: your wishlist (locked), then anonymous comics as filler. Keep in sync with build_room.py.
-const [wantK, wantX] = shelve(COMICS.filter(c => c.status === 'wishlist'), -1.6, [1.55, 1.55], -0.25);
+const [wantK, wantX] = shelve(ordered(COMICS.filter(SHELVES[1][0])), SHELVES[1][1], SHELVES[1][2], -0.25);
+// Sorting gives each book a new slot (same packing as shelve); the render loop slides it there.
+// The total width doesn't change, so the bookcases and filler stay as they are. The room's baked shadows
+// were cast by the books in comics.json order, so after a sort a shadow's top edge can sit a little off.
+function resort() {
+  for (const [pick, x0, ends] of SHELVES) {
+    let k = 0, x = x0;
+    for (const c of ordered(COMICS.filter(pick))) {
+      const u = comics.find(m => m.userData.c === c).userData;
+      if (k === 0 && x + u.w > ends[0]) { k = 1; x = x0; }
+      u.k = k; u.home.x = u.hit.position.x = UNIT * k + x + u.w / 2; x += u.w + 0.012;
+    }
+  }
+}
 const CASES = Math.max(ownK, wantK) + 1;                 // the second bookcase only once the first is full
 if (CASES > 1) { loadRoom('unit2.glb'); caseLights(UNIT); }
 const fillerPages = pageEdgeTex({ pages: 200 });
@@ -515,7 +607,6 @@ function openStats() {
   const perIssue = pricedOwn.reduce((s, c) => s + c.issues.length, 0);
   const max = Math.max(1, ...st.months.map(m => m.n)), cur = st.months.at(-1);
   const tile = (big, label, small) => `<div class="tile"><span>${label}</span><b>${big}</b><small>${small}</small></div>`;
-  const esc = s => String(s).replace(/[&<>"]/g, ch => `&#${ch.charCodeAt(0)};`);
   $('#statsBody').innerHTML = `<div class="tiles">
     ${tile(cur.n, 'Issues this month', cur.long)}
     ${tile(st.streak ? `${st.streak} day${st.streak > 1 ? 's' : ''}` : '0', 'Reading streak', `Best: ${st.best} day${st.best === 1 ? '' : 's'}`)}
@@ -547,8 +638,8 @@ function drawPlaque() {
   x.font = 'italic 400 36px Georgia, serif';
   const streak = readingStats().streak, line = `${read} of ${issues} issues read${streak ? ` · ${streak}-day streak` : ''} · ${want} on the wishlist`;
   fitFont(x, line, 'italic 400', 'Georgia, serif', 900, 36); x.fillText(line, 512, 400);
-  fitFont(x, now.length ? `Now reading: ${now.join(', ')}` : 'Nothing on the go: pick one up', 'italic 400', 'Georgia, serif', 900, 36);
-  x.fillText(now.length ? `Now reading: ${now.join(', ')}` : 'Nothing on the go: pick one up', 512, 470);
+  const next = upNext(), line2 = now.length ? `Now reading: ${now.join(', ')}${next ? ` · then ${next.title}` : ''}` : next ? `Up next: ${next.title}` : 'All read. Time for a new one';
+  fitFont(x, line2, 'italic 400', 'Georgia, serif', 900, 36); x.fillText(line2, 512, 470);
   plaqueTex.needsUpdate = true;
 }
 drawPlaque();
@@ -678,9 +769,40 @@ function pageSound(vol = 1) {
   g.gain.value = 0.6 * vol;
   src.connect(g).connect(actx.destination); src.start();
 }
+// Small sounds, made on the fly (no files): a soft tick for checkboxes and stars, a switch for the lights,
+// and a low room tone under it all. White noise loops seamlessly, so one second of it, filtered, is the hum.
+let noise = null, hum = null;
+function noiseBuf() {
+  if (!noise) { noise = actx.createBuffer(1, actx.sampleRate, actx.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  return noise;
+}
+function click(kind) {                                    // 'tick', 'untick' or 'switch'
+  if (!soundOn) return;
+  actx ??= new AudioContext();
+  const burst = (at, freq, q, vol, len) => {
+    const s = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain(), t = actx.currentTime + at;
+    s.buffer = noiseBuf(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    s.connect(f).connect(g).connect(actx.destination); s.start(t, Math.random() * 0.9, len);
+  };
+  if (kind === 'switch') { burst(0, 1400, 2, 0.9, 0.03); burst(0.045, 900, 3, 0.5, 0.05); }
+  else burst(0, kind === 'tick' ? 3200 : 2200, 4, kind === 'tick' ? 0.5 : 0.3, 0.025);
+}
+function roomTone() {
+  if (!actx) { if (!soundOn) return; actx = new AudioContext(); }
+  if (!hum) {
+    const s = actx.createBufferSource(), lo = actx.createBiquadFilter(), lo2 = actx.createBiquadFilter();
+    hum = actx.createGain(); hum.gain.value = 0;
+    s.buffer = noiseBuf(); s.loop = true; lo.type = lo2.type = 'lowpass'; lo.frequency.value = 160; lo2.frequency.value = 220;
+    s.connect(lo).connect(lo2).connect(hum).connect(actx.destination); s.start();
+  }
+  hum.gain.setTargetAtTime(soundOn ? (night ? 0.05 : 0.08) : 0, actx.currentTime, 0.4);
+}
+addEventListener('pointerdown', roomTone, { once: true }); // browsers only allow sound after a click or tap
 $('#sound').onclick = e => {
   e.preventDefault(); soundOn = !soundOn;
   e.target.textContent = soundOn ? 'Sound on' : 'Sound off'; e.target.setAttribute('aria-pressed', soundOn);
+  roomTone();
 };
 
 // ---------- search + filter: matches slide forward and glow, everything else dims ----------
@@ -701,7 +823,9 @@ for (const b of document.querySelectorAll('.chip')) b.onclick = () => {
   for (const o of document.querySelectorAll('.chip')) o.setAttribute('aria-pressed', o === b);
   applyFilter();
 };
-addEventListener('keydown', e => { if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') { e.preventDefault(); $('#q').focus(); } });
+$('#sort').value = sortBy;
+$('#sort').onchange = e => { sortBy = e.target.value; store('sort', sortBy); resort(); applyFilter(); };
+addEventListener('keydown', e => { if (e.key === '/' &&document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') { e.preventDefault(); $('#q').focus(); } });
 
 // ---------- reading tracker: tick off issues, mark the book you're reading (ribbon + plaque) ----------
 const saveRead = () => store('read', READ);
@@ -731,13 +855,34 @@ function fillTracker(c) {
     cb.onchange = () => {
       r.r = cb.checked ? [...r.r, i].sort((a, b) => a - b) : r.r.filter(k => k !== i);
       if (cb.checked) (r.t ??= {})[i] = today(); else delete r.t?.[i];
-      trackerChanged(c);
+      click(cb.checked ? 'tick' : 'untick'); trackerChanged(c);
     };
     l.append(cb, it.label); li.append(l); return li;
   }));
   $('#allRead').hidden = $('#noneRead').hidden = !n;
   $('#priceLabel').textContent = own ? 'I paid' : 'I’d pay up to';
   $('#price').value = c.price ?? '';
+  const n_ = note(c);                                    // rating, date bought, reading order: books you own
+  for (const el of document.querySelectorAll('#mine .own')) el.hidden = !own;
+  showStars(n_.stars ?? 0);
+  $('#bought').value = n_.bought ?? '';
+  $('#after').replaceChildren(new Option('—', ''), ...COMICS.filter(o => o !== c && o.status !== 'wishlist' && afterOf(o) !== c).map(o => new Option(o.title, o.title)));
+  $('#after').value = afterOf(c)?.title ?? '';
+  $('#note').value = n_.note ?? '';
+  showUpNext(c);
+}
+const showStars = n => $('#stars').querySelectorAll('button').forEach((b, i) => { b.classList.toggle('on', i < n); b.setAttribute('aria-pressed', i < n); });
+for (let i = 1; i <= 5; i++) {
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = '★'; b.setAttribute('aria-label', `${i} star${i > 1 ? 's' : ''}`);
+  b.onclick = () => { const c = active.userData.c, v = note(c).stars === i ? 0 : i; setNote(c, 'stars', v); showStars(v); click(v ? 'tick' : 'untick'); }; // the same star again clears it
+  $('#stars').append(b);
+}
+$('#bought').onchange = e => setNote(active.userData.c, 'bought', e.target.value);
+$('#note').oninput = e => setNote(active.userData.c, 'note', e.target.value.trim());
+$('#after').onchange = e => { const c = active.userData.c; setNote(c, 'after', e.target.value); if (sortBy === 'reading') resort(); drawPlaque(); showUpNext(c); };
+function showUpNext(c) {
+  const next = upNext();
+  $('#upnext').textContent = c.status === 'wishlist' || !next || next === c ? '' : `Up next on your shelf: ${next.title}`;
 }
 $('#price').onchange = e => {
   const c = active.userData.c, v = e.target.value.trim();
@@ -745,7 +890,7 @@ $('#price').onchange = e => {
   store('price', PRICE);
 };
 function trackerChanged(c) {
-  saveRead(); refreshPages(c); showProgress(c); drawPlaque();
+  saveRead(); refreshPages(c); showProgress(c); drawPlaque(); showUpNext(c);
   for (const m of comics) m.userData.ribbon.visible = isReading(m.userData.c);
   applyFilter();
 }
@@ -845,19 +990,65 @@ dlg.addEventListener('close', () => {
   if (!store('added', [...ADDED, c])) return alert('This browser has no room left to store that cover. Try a smaller image.');
   location.reload();                                     // the shelf lays itself out again with the new book
 });
-$('#export').onclick = () => {                           // comics.json with your additions in, ready to drop into the project
-  const all = COMICS.map(({ added, id, ...c }) => c);
-  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([JSON.stringify(all, null, 2) + '\n'], { type: 'application/json' })), download: 'comics.json' });
+const download = (name, data) => {
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([JSON.stringify(data, null, 2) + '\n'], { type: 'application/json' })), download: name });
   a.click(); URL.revokeObjectURL(a.href);
 };
+$('#export').onclick = () => download('comics.json', COMICS.map(({ added, id, ...c }) => c)); // your additions in, ready to drop into the project
+
+// ---------- backup: everything this browser keeps, in one file, and back ----------
+const KEPT = { added: Array.isArray, read: o => o?.constructor === Object, price: o => o?.constructor === Object, notes: o => o?.constructor === Object, night: v => typeof v === 'boolean', sort: v => typeof v === 'string' };
+const showBackup = (m) => { const at = store('backedUp'); $('#backupMsg').textContent = m ?? (at ? `Last backup saved here: ${new Date(at + 'T12:00').toLocaleDateString('en', { dateStyle: 'medium' })}.` : 'No backup saved from this browser yet.'); };
+$('#backupLink').onclick = e => { e.preventDefault(); showBackup(); $('#backup').showModal(); };
+$('#saveBackup').onclick = () => {
+  download(`comic-shelf-backup-${today()}.json`, { app: 'aces-comic-shelf', saved: new Date().toISOString(), data: Object.fromEntries(Object.keys(KEPT).map(k => [k, store(k)]).filter(([, v]) => v != null)) });
+  store('backedUp', today()); showBackup('Saved. Keep the file somewhere safe (Drive, email it to yourself…).');
+};
+$('#loadBackup').onclick = () => $('#backupFile').click();
+$('#backupFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const b = JSON.parse(await f.text()), d = b?.data;
+    if (b?.app !== 'aces-comic-shelf' || d?.constructor !== Object || Object.entries(d).some(([k, v]) => !KEPT[k]?.(v))) throw 0;
+    if (!confirm(`Load the backup from ${new Date(b.saved).toLocaleString()}? It replaces the shelf in this browser.`)) return;
+    for (const k of Object.keys(KEPT)) if (k in d) store(k, d[k]); else localStorage.removeItem('shelf.' + k);
+    location.reload();
+  } catch { showBackup('That file isn’t a shelf backup.'); }
+};
+
+// ---------- list view: every book in a sortable table; click a title to take it off the shelf ----------
+const listSort = { k: 'title', dir: 1 };
+function fillList() {
+  const rows = comics.filter(m => m.userData.match).map(m => {
+    const c = m.userData.c, n = c.issues.length, r = READ[c.title]?.r.length ?? 0;
+    return { m, c, n, r, title: c.title.toLowerCase(), publisher: c.publisher, year: +c.year || 0, shelf: c.status === 'wishlist' ? 1 : 0, read: n ? r / n : -1, stars: note(c).stars ?? 0, price: c.price ?? -1 };
+  }).sort((a, b) => listSort.dir * (typeof a[listSort.k] === 'string' ? a[listSort.k].localeCompare(b[listSort.k]) : a[listSort.k] - b[listSort.k]) || a.title.localeCompare(b.title));
+  for (const th of document.querySelectorAll('#list th[data-k]')) if (th.dataset.k === listSort.k) th.setAttribute('aria-sort', listSort.dir > 0 ? 'ascending' : 'descending'); else th.removeAttribute('aria-sort');
+  $('#list tbody').innerHTML = rows.map(({ c, n, r }, i) => `<tr>
+    <td><div class="cov" style="${c.cover ? `background-image:url('${esc(c.cover)}')` : `background:${esc(c.spine)}`}"></div></td>
+    <td><button type="button" class="t" data-i="${i}">${esc(c.title)}</button><small>${esc([c.edition, c.writer].filter(Boolean).join(' · '))}</small></td>
+    <td class="opt">${esc(c.publisher)}</td><td class="opt">${esc(c.year)}</td>
+    <td><span class="pill${c.status === 'wishlist' ? ' want' : ''}">${c.status === 'wishlist' ? 'Wishlist' : 'Owned'}</span></td>
+    <td class="num">${c.status === 'wishlist' ? '' : n ? `${r}/${n}${isReading(c) ? ' · now' : ''}` : '—'}</td>
+    <td class="num opt" aria-label="${note(c).stars ?? 0} of 5 stars">${note(c).stars ? '★'.repeat(note(c).stars) : ''}</td>
+    <td class="num opt">${c.price != null ? money(c.price) : ''}</td></tr>`).join('');
+  for (const b of document.querySelectorAll('#list .t')) b.onclick = () => { const m = rows[b.dataset.i].m; $('#list').close(); goCase(m.userData.k); take(m); };
+  $('#listCount').textContent = filtering() ? `${rows.length} of ${comics.length} (search or filter on)` : `${rows.length} books`;
+}
+for (const th of document.querySelectorAll('#list th[data-k]')) th.querySelector('button').onclick = () => {
+  listSort.dir = listSort.k === th.dataset.k ? -listSort.dir : th.classList.contains('num') ? -1 : 1; listSort.k = th.dataset.k; fillList(); // numbers: biggest first
+};
+$('#listLink').onclick = e => { e.preventDefault(); if (state !== 'shelf') return; fillList(); $('#list').showModal(); };
 
 // ---------- lights off: the room goes dark, your cursor is a torch ----------
 let night = store('night') === true, nightK = +night;
 const lightsLink = $('#lights');
 const showLights = () => { lightsLink.textContent = night ? 'Lights on' : 'Lights off'; lightsLink.setAttribute('aria-pressed', night); };
-lightsLink.onclick = e => { e.preventDefault(); night = !night; store('night', night); showLights(); };
+lightsLink.onclick = e => { e.preventDefault(); night = !night; store('night', night); showLights(); click('switch'); roomTone(); };
 showLights();
 
+const touch = matchMedia('(pointer: coarse)').matches;
+if (touch) hint.textContent = `Drag to look around · pinch to zoom · hold a comic to peek, tap to take it out${CASES > 1 ? ' · flick sideways for the next bookcase' : ''}`;
 const HINTS = {
   shelf: hint.textContent,
   inspect: 'Drag to turn it around · click it to open · click outside or Esc to put it back',
@@ -926,9 +1117,22 @@ function putBack() {
 // ---------- input: click a book, drag to orbit, wheel to zoom ----------
 const setPointer = e => pointer.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
 const clamp = THREE.MathUtils.clamp;
-let downAt = null, dragged = false;
-renderer.domElement.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; dragged = false; });
+let downAt = null, dragged = false, downT = 0, peeked = false;
+// touch: two fingers pinch to zoom, a quick sideways flick changes bookcase, and holding a comic
+// shows its caption (phones have no hover) without taking it out; a tap then takes it.
+const fingers = new Map(); let pinch = 0;
+renderer.domElement.addEventListener('pointerdown', e => {
+  downAt = [e.clientX, e.clientY]; dragged = false; downT = performance.now();
+  if (e.pointerType === 'touch') { fingers.set(e.pointerId, [e.clientX, e.clientY]); setPointer(e); pinch = 0; }
+});
+renderer.domElement.addEventListener('contextmenu', e => e.preventDefault()); // a long press is a peek, not a menu
 addEventListener('pointermove', e => {
+  if (fingers.has(e.pointerId)) fingers.set(e.pointerId, [e.clientX, e.clientY]);
+  if (fingers.size === 2) {
+    const [a, b] = [...fingers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    if (pinch && state === 'shelf') orbit.zoom = clamp(orbit.zoom * pinch / d, 0.5, 1.3);
+    pinch = d; dragged = true; return;
+  }
   setPointer(e);
   if (!downAt || !e.buttons || (state !== 'shelf' && state !== 'inspect')) return;
   if (!dragged && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 6) dragged = true;
@@ -939,15 +1143,23 @@ addEventListener('pointermove', e => {
   orbit.pitch = clamp(orbit.pitch + e.movementY * 0.004, -0.35, 0.6);
   hovered = null; caption.classList.remove('on'); document.body.style.cursor = 'grabbing';
 });
-addEventListener('pointerup', () => {
+const lift = e => {
+  if (e.pointerType === 'touch' && downAt && fingers.size === 1 && !pinch && state === 'shelf') {
+    const dx = e.clientX - downAt[0], dy = e.clientY - downAt[1], held = performance.now() - downT;
+    if (CASES > 1 && held < 350 && Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) { goCase(atCase + (dx < 0 ? 1 : -1)); orbit.yaw = 0; }
+    else if (!dragged && held > 450) peeked = true;     // the click that follows only shows the caption
+  }
+  fingers.delete(e.pointerId); if (fingers.size) return; // still pinching
   downAt = null; if (dragged) document.body.style.cursor = '';
   setTimeout(() => dragged = false);                   // after the click event has seen it
-});
+};
+addEventListener('pointerup', lift); addEventListener('pointercancel', lift);
 renderer.domElement.addEventListener('wheel', e => {
   if (state === 'shelf') orbit.zoom = clamp(orbit.zoom * (1 + e.deltaY * 0.001), 0.5, 1.3);
 }, { passive: true });
 renderer.domElement.addEventListener('click', e => {
   if (dragged) return;                                 // that was a drag, not a click
+  if (peeked) { peeked = false; return; }              // a long press: caption only
   setPointer(e); ray.setFromCamera(pointer, camera);   // taps have no prior pointermove
   if (state === 'shelf') {
     const m = ray.intersectObjects(hitboxes)[0]?.object.userData.book;
@@ -1017,8 +1229,8 @@ renderer.setAnimationLoop(() => {
         caption.querySelector('h3').textContent = c.title;
         pill.textContent = want ? 'Wishlist' : 'Owned'; pill.classList.toggle('want', want);
         const prog = isReading(c) ? ' · Reading now' : r?.r.length ? ` · ${r.r.length}/${c.issues.length} read` : '';
-        const cost = c.price == null ? '' : want ? ` · up to ${money(c.price)}` : ` · ${money(c.price)}`;
-        line.textContent = [c.publisher, c.writer, c.year].filter(Boolean).join(' · ') + prog + cost;
+        const cost = c.price == null ? '' : want ? ` · up to ${money(c.price)}` : ` · ${money(c.price)}`, stars = note(c).stars ? ` · ${'★'.repeat(note(c).stars)}` : '';
+        line.textContent = [c.publisher, c.writer, c.year].filter(Boolean).join(' · ') + prog + stars + cost;
       } else if (shown) {
         caption.querySelector('h3').textContent = shown.userData.name;
         pill.textContent = shown.userData.pill ?? 'On display'; pill.classList.add('want'); line.textContent = shown.userData.note ?? '';
@@ -1041,7 +1253,9 @@ renderer.setAnimationLoop(() => {
     } else if (m !== active) {
       u.lift = THREE.MathUtils.damp(u.lift, m === hovered ? 1 : 0, 8, dt);
       u.pick = THREE.MathUtils.damp(u.pick, filtering() && u.match ? 1 : 0, 6, dt);  // search hits step forward
-      m.position.set(u.home.x, u.home.y + 0.03 * u.lift, u.home.z + 0.5 * u.lift + 0.1 * u.pick);
+      u.x = THREE.MathUtils.damp(u.x, u.home.x, 4, dt);  // after a sort: slide to the new slot, out in front of the others
+      const passing = Math.min(1, Math.abs(u.home.x - u.x) * 4);
+      m.position.set(u.x, u.home.y + 0.03 * u.lift, u.home.z + 0.5 * u.lift + 0.1 * u.pick + (u.home.x > u.x ? 0.38 : 0.2) * passing);
       m.quaternion.setFromAxisAngle(Y, -0.6 * u.lift ** 3); // turn late, once it's clear of its neighbours
       dampS(m, 1, 7, dt);                                  // finishes shrinking back if the return ran out of time
     }

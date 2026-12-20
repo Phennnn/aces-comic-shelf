@@ -24,7 +24,7 @@ https://github.com/Phennnn/aces-comic-shelf/raw/main/media/showcase.mp4
 - **Inspect:** click a spine to pull the book out, then drag to spin it.
 - **Inside:** click the book to open it. The first spread has the details and a synopsis. Turn the page to see every issue the book collects, with covers, in reading order.
 - **Wishlist:** books I don't own yet sit on the shelf too, marked as wishlist.
-- **Sound:** page-turn sounds, toggled with *Sound on* in the corner.
+- **Sound:** page-turn sounds, a soft tick when you tick off an issue, a click for the light switch and a quiet room tone, all toggled with *Sound on* in the corner.
 - **Add a comic:** *+ Add a comic*, then **Scan** the barcode on the back of the book (or type its ISBN), and Open Library fills in the title, writer, year, pages and cover. Or fill it in by hand. Scanning uses your camera; where there's no camera, or the page isn't on `localhost` or `https`, it asks for a photo of the barcode instead.
 - **Search and filter:** type in the search box (or press `/`), or pick Owned, Wishlist, Reading, Marvel or DC. Matching books step forward and glow; the rest dim.
 - **Reading tracker:** with a book in your hands, tick off the issues you've read (they get a green tick on the issue pages) and mark the one you're reading now. That book gets a gold ribbon bookmark down its spine.
@@ -33,6 +33,12 @@ https://github.com/Phennnn/aces-comic-shelf/raw/main/media/showcase.mp4
 - **Stats:** click the plaque (or *Stats*) for issues read this month, your reading streak and best streak, a chart of the last six months, what the collection is worth and what the wishlist would cost.
 - **Second bookcase:** when the top shelf fills up to the plaque, new books go on a second bookcase beside the first. Slide between them with the arrows at the sides or the arrow keys; a search jumps to the case its books are in.
 - **Lights off:** the room goes dark and your cursor becomes a torch.
+- **List:** every book in a table (cover, title, publisher, year, shelf, issues read, rating, price). Click a column to sort by it, and a title to take that book off the shelf. It follows the search and filter.
+- **Sort the shelf:** by title, publisher, year or reading order. The books slide into their new places.
+- **Rating, notes, date bought:** with a book in your hands, give it stars, write yourself a note, and set when you bought it. Stars show in the hover caption and the list.
+- **What to read next:** set what a book is *read after* (Secret Wars after the run that leads into it, say). The plaque then says what's up next: a book that follows one you've finished or are reading, otherwise one you haven't started. *Sort: reading order* keeps each run together on the shelf.
+- **Phone:** drag to look around, pinch to zoom, flick sideways for the next bookcase, hold a comic to see its caption, tap to take it out.
+- **Backup:** *Backup* saves everything this browser keeps (progress, prices, ratings, notes, added books) to a file, and loads it back. See [Your data](#your-data).
 - **Display spot:** real 3D models (`.glb`) can stand on top of the shelf. See [Put a model on display](#put-a-model-on-display).
 
 ## Run it
@@ -44,6 +50,10 @@ python -m http.server 5174
 ```
 
 Then open <http://localhost:5174>.
+
+## Your data
+
+The shelf has no server, so what you do on it (reading progress, prices, ratings and notes, the books you add) is kept in the browser you use, for the address you opened it at. Another browser, another device, or the same shelf at another address starts empty, and clearing your browser data wipes it. *Backup* on the page saves all of it to one file; *Load a backup* on any other copy of the shelf brings it back.
 
 ## Add a comic
 
