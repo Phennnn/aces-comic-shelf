@@ -37,7 +37,8 @@ https://github.com/Phennnn/aces-comic-shelf/raw/main/media/showcase.mp4
 - **Sort the shelf:** by title, publisher, year or reading order. The books slide into their new places.
 - **Rating, notes, date bought:** with a book in your hands, give it stars, write yourself a note, and set when you bought it. Stars show in the hover caption and the list.
 - **What to read next:** set what a book is *read after* (Secret Wars after the run that leads into it, say). The plaque then says what's up next: a book that follows one you've finished or are reading, otherwise one you haven't started. *Sort: reading order* keeps each run together on the shelf.
-- **Phone:** drag to look around, pinch to zoom, flick sideways for the next bookcase, hold a comic to see its caption, tap to take it out.
+- **Phone:** drag to look around, pinch to zoom, flick sideways for the next bookcase, hold a comic to see its caption, tap to take it out. Works upright or on its side, on phones and tablets.
+- **Install it like an app:** on Android (Chrome), menu → *Add to Home screen* / *Install app*; on iPhone or iPad (Safari), Share → *Add to Home Screen*. It opens full-screen from its own icon. It still needs the internet: there's no offline mode.
 - **Backup:** *Backup* saves everything this browser keeps (progress, prices, ratings, notes, added books) to a file, and loads it back. See [Your data](#your-data).
 - **Display spot:** real 3D models (`.glb`) can stand on top of the shelf. See [Put a model on display](#put-a-model-on-display).
 

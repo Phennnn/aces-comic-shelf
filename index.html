@@ -3,7 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" href="data:,">
+<link rel="icon" href="icons/icon-192.png">
+<!-- installable: "Add to Home Screen" opens it full-screen like an app, with its own icon -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="theme-color" content="#06060a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Comic Shelf">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>Ace's Comic Shelf</title>
 <style>
   html,body{margin:0;height:100%;background:#06060a;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#efe6d6}
@@ -117,7 +125,9 @@
   dialog footer{display:flex;gap:8px;align-items:center;margin-top:16px}
   dialog footer span{flex:1}
   /* narrower screens: the search bar drops below the menu; on phones it wraps, and the tracker sits at the bottom */
-  @media (max-width:1180px){#tools{top:50px}}
+  @media (max-width:1180px){#tools{top:50px;left:10px;right:10px;transform:none;flex-wrap:wrap;justify-content:center}}
+  /* phones on their side: the title shrinks with the height, or it runs into the shelf */
+  @media (max-height:500px){#title b{font-size:13vh} #title span{font-size:4.5vh} #title{bottom:12vh}}
   @media (max-width:640px){
     nav{left:14px;gap:12px;transition:opacity .4s} nav .long{display:none} body.open nav{opacity:0;pointer-events:none}
     #hint{white-space:normal;width:88vw;text-align:center}
@@ -441,6 +451,7 @@ const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, 
 composer.addPass(new RenderPass(scene, camera));
 const depthCam = camera.clone(false);                 // the blur's depth pass: same view, without the veil
 const bokeh = new BokehPass(scene, depthCam, { focus: 2.6, aperture: 0, maxblur: 0.012 });
+bokeh.materialDepth.side = THREE.DoubleSide;           // the turned cover's inside is a back face: without this it has no depth and blurs like the shelf
 composer.addPass(bokeh);
 const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.35, 0.1, 1.6); // only the LEDs (drawn at 4x) pass; small radius or it hazes the room
 composer.addPass(bloom);
@@ -743,11 +754,17 @@ camera.position.copy(camStart); const look = lookStart.clone();
 let introAt = Infinity;
 const view = { pos: new THREE.Vector3(), quat: new THREE.Quaternion(), scale: 1 };
 const fwd = new THREE.Vector3();
+const trackEl = document.getElementById('track'), side = new THREE.Vector3(), up = new THREE.Vector3();
 function viewTarget() { // where the open book sits: in front of the camera, lying back a little
-  camera.getWorldDirection(fwd); view.pos.copy(camera.position).addScaledVector(fwd, 2.6);
+  // centred in the screen space the tracker leaves free: beside it on wide screens, above it on phones
+  const W = innerWidth, H = innerHeight, r = trackEl.getBoundingClientRect(), beside = r.left > W / 2;
+  const x1 = beside ? r.left - 10 : W, y0 = 56, y1 = beside ? H - 40 : Math.min(r.top, H - 40);
+  const visH = 2 * Math.tan(THREE.MathUtils.degToRad(20)) * 2.6, visW = visH * camera.aspect;
+  camera.getWorldDirection(fwd); side.set(1, 0, 0).applyQuaternion(camera.quaternion); up.set(0, 1, 0).applyQuaternion(camera.quaternion);
+  view.pos.copy(camera.position).addScaledVector(fwd, 2.6)   // same distance as the blur's focus, so it stays sharp
+    .addScaledVector(side, (x1 / 2 / W - 0.5) * visW).addScaledVector(up, (0.5 - (y0 + y1) / 2 / H) * visH);
   view.quat.copy(camera.quaternion).multiply(BOOK_TILT);
-  const visH = 2 * Math.tan(THREE.MathUtils.degToRad(20)) * 2.6;
-  view.scale = Math.min(1.15, 0.8 * visH / PH, 0.92 * visH * camera.aspect / (2 * PW));
+  view.scale = Math.min(1.15, 0.8 * visH * (y1 - y0) / H / PH, 0.92 * visW * x1 / W / (2 * PW));
 }
 
 // ---------- page-turn sound: four ElevenLabs takes (sounds/), a random one per turn ----------
