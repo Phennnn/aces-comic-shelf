@@ -70,7 +70,20 @@ Put a `.glb` file in a `models/` folder and list it in [`display.json`](display.
 [{ "src": "models/infinity-gauntlet.glb", "name": "Infinity Gauntlet", "note": "Marvel Legends", "height": 0.45 }]
 ```
 
-`height` is in shelf units, where a comic is 0.96 tall. Add `"x"` (from -1.5 to 1.5) to choose its spot along the shelf. With a model listed, the camera frames a little higher so the top of the shelf is in view. Hover the model and it turns like it's on a turntable.
+`height` is in shelf units, where a comic is 0.96 tall. Add `"x"` (from -1.5 to 1.5) to choose its spot along the shelf, and `"turn"` (radians) to angle it. With a model listed, the camera frames a little higher so the top of the shelf is in view. Hover the model and it turns like it's on a turntable.
+
+Sketchfab downloads are usually too heavy for a phone and often stand with their arms straight out. [`tools/figures/bake.py`](tools/figures/bake.py) runs in Blender without opening it: it lowers the arms, freezes the pose, shrinks textures to 1k WebP and compresses the mesh with Draco. The commands for the four on the shelf are at the top of the script. Together they went from 67 MB to 2.9 MB.
+
+### On display now
+
+All four are free Sketchfab models under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Each was posed with its arms lowered (Miles was already posed), stripped of its skeleton and compressed for the web. Their captions on the shelf credit the creators too.
+
+| Figure | Model | Creator |
+| --- | --- | --- |
+| Miles Morales | [Miles from Spider-Man: Across The Spider Verse](https://sketchfab.com/3d-models/miles-from-spider-man-across-the-spider-verse-6585b5cd701d4b11a66618e20b7c8df7) | [CVRxEarth](https://sketchfab.com/CVRxEarth) |
+| The Amazing Spider-Man | [Spider-Man (2014; The Amazing Spider-Man 2)](https://sketchfab.com/3d-models/spider-man-2014-the-amazing-spider-man-2-25f852c6e434494f8ab8e41aab7e0341) | [Mr. P](https://sketchfab.com/mrpgremlin) |
+| Infinity Gauntlet | [Manopla Infinito 3D Model](https://sketchfab.com/3d-models/manopla-infinito-3d-model-6b5999434cfa497a98b17cae569f56ad) | [Gothic_404](https://sketchfab.com/gothic404) |
+| Symbiote Spider-Man | [Spider-Man Symbiote Spider-Man 2 PS5 Blend](https://sketchfab.com/3d-models/spider-man-symbiote-spider-man-2-ps5-blend-04297927f69840aa9bded9ba39a45cea) | [CVRxEarth](https://sketchfab.com/CVRxEarth) |
 
 ## How it's built
 

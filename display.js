@@ -4,6 +4,9 @@
 // lit by its own display light. Hovered, it turns slowly like it's on a turntable.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+// the figures' meshes are Draco-compressed (about a tenth of the size); the decoder comes from the same CDN as three
+const draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/');
 
 const TOP = 2.045, Z = 0.06;                             // the top of the shelf cap (build_room.py: cap at y 2.02, 0.05 thick)
 
@@ -21,7 +24,7 @@ export function makeDisplay(scene, items) {
   sx.fillStyle = gr; sx.fillRect(0, 0, 128, 128);
   const shadowMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), transparent: true, depthWrite: false });
 
-  const groups = [], meshes = [], loader = new GLTFLoader();
+  const groups = [], meshes = [], loader = new GLTFLoader().setDRACOLoader(draco);
   items.forEach((it, i) => {
     const x = it.x ?? (items.length === 1 ? 0.2 : -1.1 + i * 2.2 / (items.length - 1));
     loader.load(it.src, gltf => {
