@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="fonts/fonts.css"> <!-- Ace's main fonts, self-hosted: same look on every device -->
 <!-- installable: "Add to Home Screen" opens it full-screen like an app, with its own icon -->
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -14,12 +15,12 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>Ace's Comic Shelf</title>
 <style>
-  html,body{margin:0;height:100%;background:#06060a;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#efe6d6}
+  html,body{margin:0;height:100%;background:#06060a;overflow:hidden;font-family:Manrope,system-ui,sans-serif;color:#efe6d6}
   canvas{display:block;touch-action:none}
   nav{position:fixed;top:22px;left:28px;display:flex;gap:22px;font-size:13px;opacity:.75}
   nav a{color:inherit;text-decoration:none}
   #title{position:fixed;left:6vw;bottom:9vh;line-height:.95;pointer-events:none;transition:opacity .5s}
-  #title b{display:block;font:400 clamp(64px,11vw,148px)/.9 Impact,"Arial Narrow Bold","Arial Black",sans-serif;text-transform:uppercase;letter-spacing:.01em;color:#ffcf8a;text-shadow:0 0 40px rgba(255,180,100,.25)}
+  #title b{display:block;font:600 clamp(64px,11vw,148px)/.9 Oswald,Impact,sans-serif;text-transform:uppercase;letter-spacing:.01em;color:#ffcf8a;text-shadow:0 0 40px rgba(255,180,100,.25)}
   #title span{display:block;margin-top:.3em;font-size:clamp(22px,3.2vw,40px);font-weight:300;letter-spacing:.32em;text-transform:uppercase;opacity:.85}
   body::after{content:"";position:fixed;inset:0;background:#06060a;pointer-events:none;transition:opacity 1.2s ease .2s}
   body.ready::after{opacity:0}
@@ -86,7 +87,7 @@
   /* stats */
   #stats .tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:18px}
   #stats .tile{padding:12px 14px;border-radius:10px;background:#0c0c0f;border:1px solid rgba(239,230,214,.1)}
-  #stats .tile b{display:block;font:400 34px/1.05 Impact,sans-serif;color:#efe6d6}
+  #stats .tile b{display:block;font-size:32px;font-weight:600;line-height:1.05;color:#efe6d6}
   #stats .tile span{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:rgba(239,230,214,.7)}
   #stats .tile small{display:block;margin-top:3px;font-size:12px;color:rgba(239,230,214,.7)}
   #stats h3{margin:0 0 10px;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:rgba(239,230,214,.7)}
@@ -99,14 +100,14 @@
   #stats .bar[data-tip]:hover::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 6px);white-space:nowrap;padding:5px 9px;border-radius:7px;background:#efe6d6;color:#0b0b0d;font-size:12px;z-index:2}
   #stats .note{margin:10px 0 0;font-size:12px;color:rgba(239,230,214,.7)}
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-  .case{position:fixed;top:50%;transform:translateY(-50%);width:46px;height:46px;border-radius:50%;border:1px solid rgba(239,230,214,.25);background:rgba(10,10,12,.7);color:#efe6d6;font:300 30px/1 system-ui,sans-serif;cursor:pointer;backdrop-filter:blur(8px);transition:opacity .25s}
+  .case{position:fixed;top:50%;transform:translateY(-50%);width:46px;height:46px;border-radius:50%;border:1px solid rgba(239,230,214,.25);background:rgba(10,10,12,.7);color:#efe6d6;font-size:30px;font-weight:300;line-height:1;cursor:pointer;backdrop-filter:blur(8px);transition:opacity .25s}
   #prevCase{left:18px} #nextCase{right:18px}
   .case:disabled{opacity:.25;cursor:default}
   body.open .case{opacity:0;pointer-events:none}
   /* add a comic */
   dialog{width:min(640px,92vw);max-height:90vh;overflow:auto;padding:22px 24px;border-radius:14px;border:1px solid rgba(239,230,214,.15);background:#141318;color:inherit;font-size:13px}
   dialog::backdrop{background:rgba(0,0,0,.6);backdrop-filter:blur(3px)}
-  dialog h2{margin:0 0 14px;font:400 30px/1 Impact,sans-serif;letter-spacing:.02em;color:#ffcf8a;text-transform:uppercase}
+  dialog h2{margin:0 0 14px;font:600 30px/1 Oswald,Impact,sans-serif;letter-spacing:.02em;color:#ffcf8a;text-transform:uppercase}
   dialog .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
   dialog label{display:flex;flex-direction:column;gap:4px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;opacity:.85}
   dialog .wide{grid-column:1/-1}
@@ -138,6 +139,10 @@
     #track{left:10px;right:10px;width:auto;top:auto;bottom:10px;max-height:36vh}
     dialog .grid{grid-template-columns:1fr}
   }
+  /* fonts, last so they win: Space Grotesk for the UI (controls inherit it), Manrope for reading, Inter for numbers */
+  nav,#tools,#back,#track,dialog,#caption h3,.case{font-family:"Space Grotesk",system-ui,sans-serif}
+  #track #note,dialog p,#caption span{font-family:Manrope,system-ui,sans-serif}
+  td.num,#price,#stats .tile b{font-family:Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -235,6 +240,9 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { makeDisplay } from './display.js';
+// spines, pages and the plaque are drawn onto canvases: the fonts must be in before the first stroke, or it falls back
+// ('ć₱' pulls in the Latin Extended files too, for names like Ribić and peso prices)
+await Promise.all(['Oswald', 'Manrope', '"Space Grotesk"', 'Inter'].map(f => document.fonts.load(`16px ${f}`, 'Aać₱1')));
 
 // ---- Your comics live in comics.json (cover image, spine colours, owned/wishlist). ----
 const COMICS = await fetch('comics.json').then(r => r.json()); // owned → top shelf, wishlist → bottom
@@ -301,6 +309,7 @@ const wrap = (ctx, text, x, y, maxW, lh) => {
   ctx.fillText(line, x, y);
   return y;
 };
+const FONT = { title: 'Oswald, Impact, sans-serif', head: '"Space Grotesk", system-ui, sans-serif', body: 'Manrope, system-ui, sans-serif', num: 'Inter, system-ui, sans-serif' };
 const fitFont = (ctx, text, weight, family, maxW, maxSize) => {
   let s = maxSize; do ctx.font = `${weight} ${s}px ${family}`; while (ctx.measureText(text).width > maxW && --s > 8);
 };
@@ -316,10 +325,10 @@ function spineTex(c, w, h) {
   const pub = c.publisher.toUpperCase(), red = pub === 'MARVEL';
   x.fillStyle = red ? '#e62429' : '#0476f2'; x.fillRect(W * 0.12, 24, W * 0.76, 64);
   x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
-  fitFont(x, pub, 900, '"Arial Black", sans-serif', W * 0.66, 40); x.fillText(pub, W / 2, 57);
+  fitFont(x, pub, 700, FONT.title, W * 0.66, 40); x.fillText(pub, W / 2, 57);
   // title runs down the spine
   x.save(); x.translate(W / 2, 120); x.rotate(Math.PI / 2); x.textAlign = 'left';
-  fitFont(x, c.title.toUpperCase(), 400, 'Impact, "Arial Black", sans-serif', H - 260, W * 0.62);
+  fitFont(x, c.title.toUpperCase(), 600, FONT.title, H - 260, W * 0.62);
   x.fillStyle = c.ink; x.fillText(c.title.toUpperCase(), 0, 0); x.restore();
   x.fillStyle = c.ink; x.globalAlpha = 0.7; x.fillRect(W * 0.3, H - 70, W * 0.4, 6); x.globalAlpha = 1;
   if (c.status === 'wishlist') {                          // locked: drained of colour, padlock at the foot
@@ -351,8 +360,8 @@ const coverTex = c => {
   if (!c.cover) {                                        // added without a picture: a plain printed cover
     const [cv, x] = canvas(600, 900);
     x.fillStyle = c.spine; x.fillRect(0, 0, 600, 900);
-    x.fillStyle = c.ink; x.font = '400 64px Impact, sans-serif'; const y = wrap(x, c.title.toUpperCase(), 50, 200, 500, 70);
-    x.font = 'italic 400 28px Georgia, serif'; if (c.writer) x.fillText(c.writer, 50, y + 70);
+    x.fillStyle = c.ink; x.font = `600 64px ${FONT.title}`; const y = wrap(x, c.title.toUpperCase(), 50, 200, 500, 70);
+    x.font = `500 28px ${FONT.body}`; if (c.writer) x.fillText(c.writer, 50, y + 70);
     return tex(cv);
   }
   const t = coverLoader.load(c.cover); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
@@ -360,26 +369,26 @@ const coverTex = c => {
 function infoTex(c) {
   const [cv, x] = canvas(600, 900);
   x.fillStyle = '#f4ecdc'; x.fillRect(0, 0, 600, 900);
-  x.fillStyle = '#111'; x.font = '600 18px system-ui, sans-serif'; x.fillText(`${c.publisher} · ${c.edition}`.toUpperCase(), 50, 70);
+  x.fillStyle = '#111'; x.font = `600 18px ${FONT.head}`; x.fillText(`${c.publisher} · ${c.edition}`.toUpperCase(), 50, 70);
   x.fillStyle = c.ink; x.fillRect(50, 100, 500, 8);
-  x.fillStyle = '#111'; x.font = '400 52px Impact, sans-serif';
+  x.fillStyle = '#111'; x.font = `600 52px ${FONT.title}`;
   let y = wrap(x, c.title.replace(/ (\d+)$/, '\u00a0$1'), 50, 180, 500, 58) + 56; // keep "Vol. 1" together
-  x.font = 'italic 400 24px Georgia, serif'; y = wrap(x, c.blurb, 50, y, 500, 36) + 64;
-  x.font = '400 19px system-ui, sans-serif'; x.fillStyle = '#444';
+  x.font = `500 24px ${FONT.body}`; y = wrap(x, c.blurb, 50, y, 500, 36) + 64;
+  x.font = `400 19px ${FONT.body}`; x.fillStyle = '#444';
   for (const [k, v] of [['Writer', c.writer], ['Artist', c.artist], ['Collects', c.collects], ['Published', c.year], ['Pages', c.pages]])
     if (v) y = wrap(x, `${k} — ${v}`, 50, y, 500, 27) + 36;
   const owned = c.status === 'owned';                                       // collection stamp
   x.save(); x.translate(430, 820); x.rotate(-0.12); x.strokeStyle = x.fillStyle = owned ? '#1f7a52' : '#b3261e';
-  const label = owned ? 'IN MY COLLECTION' : 'ON MY WISHLIST', tw = (x.font = '900 22px "Arial Black", sans-serif', x.measureText(label).width);
+  const label = owned ? 'IN MY COLLECTION' : 'ON MY WISHLIST', tw = (x.font = `700 22px ${FONT.head}`, x.measureText(label).width);
   x.lineWidth = 4; x.strokeRect(-tw / 2 - 16, -30, tw + 32, 60); x.textAlign = 'center'; x.fillText(label, 0, 8); x.restore();
   return tex(cv);
 }
 function synopsisTex(c) {
   const [cv, x] = canvas(600, 900);
   x.fillStyle = '#f4ecdc'; x.fillRect(0, 0, 600, 900);
-  x.fillStyle = '#111'; x.font = '600 18px system-ui, sans-serif'; x.fillText('SYNOPSIS', 50, 70);
+  x.fillStyle = '#111'; x.font = `600 18px ${FONT.head}`; x.fillText('SYNOPSIS', 50, 70);
   x.fillStyle = c.ink; x.fillRect(50, 100, 500, 8);
-  x.fillStyle = '#222'; x.font = '400 23px Georgia, serif';
+  x.fillStyle = '#222'; x.font = `400 23px ${FONT.body}`;
   let y = 160;
   for (const para of c.synopsis.split('\n\n')) y = wrap(x, para, 50, y, 500, 35) + 58;
   return tex(cv);
@@ -391,7 +400,7 @@ const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload
 function issuesTex(c, items, first, total, offset = 0) {
   const [cv, x] = canvas(600, 900), t = tex(cv), read = new Set(READ[c.title]?.r ?? []);
   x.fillStyle = '#f4ecdc'; x.fillRect(0, 0, 600, 900);
-  x.fillStyle = '#111'; x.font = '600 18px system-ui, sans-serif';
+  x.fillStyle = '#111'; x.font = `600 18px ${FONT.head}`;
   if (!items.length) return t;                         // nothing continues onto this page: leave it blank
   x.fillText(c.format === 'single' ? 'THIS ISSUE' : first ? `ISSUES IN THIS BOOK · ${total}` : 'ISSUES, CONTINUED', 50, 70);
   x.fillStyle = c.ink; x.fillRect(50, 100, 500, 8);
@@ -400,7 +409,7 @@ function issuesTex(c, items, first, total, offset = 0) {
   items.forEach((it, k) => {
     const sx = 50 + (k % cols) * cw + 8, sy = 130 + Math.floor(k / cols) * ch, sw = cw - 16, sh = ch - (small ? 34 : 40);
     const label = () => {
-      x.fillStyle = '#4a4a4a'; x.font = `600 ${small ? 13 : 15}px system-ui, sans-serif`; x.textAlign = 'center';
+      x.fillStyle = '#4a4a4a'; x.font = `600 ${small ? 13 : 15}px ${FONT.head}`; x.textAlign = 'center';
       x.fillText(it.label, sx + sw / 2, sy + sh + (small ? 22 : 26)); x.textAlign = 'left';
     };
     const badge = (ex = sx + sw, ey = sy) => {          // read issues get a green tick on the cover's top-right corner
@@ -425,11 +434,11 @@ function issuesTex(c, items, first, total, offset = 0) {
 function backTex(c) {
   const [cv, x] = canvas(600, 900);
   x.fillStyle = c.spine; x.fillRect(0, 0, 600, 900);
-  x.fillStyle = c.ink; x.font = '400 40px Impact, sans-serif'; let y = wrap(x, c.title.toUpperCase(), 60, 150, 480, 46) + 60;
-  x.fillStyle = '#efe6d6'; x.font = 'italic 400 24px Georgia, serif'; wrap(x, c.blurb, 60, y, 480, 36);
+  x.fillStyle = c.ink; x.font = `600 40px ${FONT.title}`; let y = wrap(x, c.title.toUpperCase(), 60, 150, 480, 46) + 60;
+  x.fillStyle = '#efe6d6'; x.font = `500 24px ${FONT.body}`; wrap(x, c.blurb, 60, y, 480, 36);
   x.fillStyle = '#fff'; x.fillRect(380, 730, 180, 120); x.fillStyle = '#111';         // barcode
   for (let k = 0, r = rand(+String(c.isbn ?? 7).slice(-6) || 7); k < 40; k++) x.fillRect(392 + k * 4, 742, r() > 0.5 ? 3 : 1.5, 72);
-  x.font = '600 13px system-ui, sans-serif'; x.textAlign = 'center'; x.fillText(c.isbn ?? '', 470, 836);
+  x.font = `500 13px ${FONT.num}`; x.textAlign = 'center'; x.fillText(c.isbn ?? '', 470, 836);
   return tex(cv);
 }
 // ---------- renderer / scene ----------
@@ -642,15 +651,14 @@ function drawPlaque() {
   x.fillStyle = g; x.fillRect(0, 0, 1024, 560);
   x.strokeStyle = 'rgba(60,40,10,.7)'; x.lineWidth = 6; x.strokeRect(22, 22, 980, 516);
   x.fillStyle = '#3a2a10'; x.textAlign = 'center';
-  x.font = '600 40px Georgia, serif'; x.fillText('ACE’S COLLECTION', 512, 92);
+  x.font = `700 40px ${FONT.head}`; x.fillText('ACE’S COLLECTION', 512, 92);
   x.fillRect(412, 116, 200, 3);
-  const col = (n, l, cx) => { x.font = '400 120px Impact, sans-serif'; x.fillText(n.toLocaleString(), cx, 268); x.font = '600 34px Georgia, serif'; x.fillText(l, cx, 320); };
+  const col = (n, l, cx) => { x.font = `600 120px ${FONT.title}`; x.fillText(n.toLocaleString(), cx, 268); x.font = `700 34px ${FONT.head}`; x.fillText(l, cx, 320); };
   col(own.length, own.length === 1 ? 'BOOK' : 'BOOKS', 200); col(issues, 'ISSUES', 512); col(pages, 'PAGES', 824);
-  x.font = 'italic 400 36px Georgia, serif';
-  const streak = readingStats().streak, line = `${read} of ${issues} issues read${streak ? ` · ${streak}-day streak` : ''} · ${want} on the wishlist`;
-  fitFont(x, line, 'italic 400', 'Georgia, serif', 900, 36); x.fillText(line, 512, 400);
+    const streak = readingStats().streak, line = `${read} of ${issues} issues read${streak ? ` · ${streak}-day streak` : ''} · ${want} on the wishlist`;
+  fitFont(x, line, '500', FONT.body, 900, 36); x.fillText(line, 512, 400);
   const next = upNext(), line2 = now.length ? `Now reading: ${now.join(', ')}${next ? ` · then ${next.title}` : ''}` : next ? `Up next: ${next.title}` : 'All read. Time for a new one';
-  fitFont(x, line2, 'italic 400', 'Georgia, serif', 900, 36); x.fillText(line2, 512, 470);
+  fitFont(x, line2, '500', FONT.body, 900, 36); x.fillText(line2, 512, 470);
   plaqueTex.needsUpdate = true;
 }
 drawPlaque();
