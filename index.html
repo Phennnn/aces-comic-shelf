@@ -751,7 +751,7 @@ const camStart = V(-1.8, 1.3, 8.5), lookStart = V(-1.4, 1.1, 0);
 // with models on display, frame a little higher and wider so the top of the shelf is in view
 const tall = DISPLAY.length > 0, CAM_Z = tall ? 4.7 : 3.8;
 const camEnd = tall ? V(-0.1, 1.45, CAM_Z) : V(-0.1, 0.95, CAM_Z), lookEnd = tall ? V(-0.1, 1.3, 0) : V(-0.1, 0.8, 0);
-const CAM_Y = camEnd.y, LOOK_Y = lookEnd.y, FIG_TOP = 2.045 + Math.max(0, ...DISPLAY.map(d => d.height ?? 0.45)) + 0.08; // shelf cap + tallest figure
+const CAM_Y = camEnd.y, LOOK_Y = lookEnd.y, FIG_TOP = 2.045 + Math.max(0, ...DISPLAY.map(d => (d.height ?? 0.45) + (d.base ? 0.05 : 0))) + 0.1; // shelf cap + tallest figure
 const orbit = { yaw: 0, pitch: 0, zoom: 1 };
 let atCase = 0, panX = 0;                                // which bookcase you're looking at; the camera slides to it
 const lookNow = new THREE.Vector3();
@@ -784,6 +784,16 @@ const decoder = new OfflineAudioContext(1, 1, 44100);
 let pageBufs = [], lastTake = -1, actx = null, soundOn = true;
 Promise.all(PAGE_SOUNDS.map(f => fetch(f).then(r => r.arrayBuffer()).then(b => decoder.decodeAudioData(b))))
   .then(bufs => pageBufs = bufs, err => console.warn('page sounds failed to load', err));
+// what the figures on display do when clicked (display.json "tap"), also made with ElevenLabs
+const TAP_SOUNDS = {};
+for (const k of new Set(DISPLAY.map(d => d.tap).filter(Boolean))) fetch(`sounds/${k}.mp3`).then(r => r.arrayBuffer()).then(b => decoder.decodeAudioData(b))
+  .then(b => TAP_SOUNDS[k] = b, err => console.warn('figure sound failed to load', k, err));
+function tapSound(k) {
+  if (!soundOn || !TAP_SOUNDS[k]) return;
+  actx ??= new AudioContext();
+  const src = actx.createBufferSource(), g = actx.createGain(); g.gain.value = 0.8;
+  src.buffer = TAP_SOUNDS[k]; src.connect(g).connect(actx.destination); src.start();
+}
 function pageSound(vol = 1) {
   if (!soundOn || !pageBufs.length) return;
   actx ??= new AudioContext();
@@ -1133,6 +1143,7 @@ function closeBook(home) {
 }
 // hands → shelf
 function putBack() {
+  document.activeElement?.blur();                      // a price or note still being typed saves on blur, while its book is known
   if (state === 'open') return closeBook(true);
   if (!['taking', 'inspect', 'opening'].includes(state)) return;
   const t = ++token; setState('returning'); hint.textContent = HINTS.shelf;
@@ -1189,7 +1200,8 @@ renderer.domElement.addEventListener('click', e => {
   setPointer(e); ray.setFromCamera(pointer, camera);   // taps have no prior pointermove
   if (state === 'shelf') {
     const m = ray.intersectObjects(hitboxes)[0]?.object.userData.book;
-    if (m) take(m); else if (ray.intersectObject(plaque, true)[0]) openStats();
+    const fig = m ? null : disp.hit(ray);
+    if (m) take(m); else if (fig) tapSound(disp.tap(fig)); else if (ray.intersectObject(plaque, true)[0]) openStats();
     return;
   }
   if (state === 'inspect') return ray.intersectObject(active)[0] ? openBook() : putBack();
@@ -1253,7 +1265,7 @@ renderer.setAnimationLoop(() => {
     const hit = ray.intersectObjects(hitboxes)[0]?.object.userData.book ?? null;
     const shown = hit ?? disp.hit(ray) ?? (ray.intersectObject(plaque, true)[0] ? plaque : null); // a book, a model on display, the plaque
     if (hit !== hovered || shown !== disp.hovered && !hit) {
-      hovered = hit; disp.hovered = hit ? null : shown; document.body.style.cursor = hit || shown === plaque ? 'pointer' : '';
+      hovered = hit; disp.hovered = hit ? null : shown; document.body.style.cursor = hit || shown === plaque || shown?.userData.tap ? 'pointer' : '';
       const pill = caption.querySelector('i'), line = caption.querySelector('span');
       if (hit) {
         const c = hit.userData.c, want = c.status === 'wishlist', r = READ[c.title];

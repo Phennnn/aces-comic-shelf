@@ -1,6 +1,6 @@
 [
-  { "src": "models/miles.glb", "name": "Miles Morales", "note": "Across the Spider-Verse · model by CVRxEarth, CC BY 4.0", "height": 0.56, "x": -0.99, "turn": 0.3 },
-  { "src": "models/amazing.glb", "name": "The Amazing Spider-Man", "note": "The Amazing Spider-Man 2 (2014) · model by Mr. P, CC BY 4.0", "height": 0.58, "x": -0.33, "turn": 0.15 },
-  { "src": "models/gauntlet.glb", "name": "Infinity Gauntlet", "note": "Model by Gothic_404, CC BY 4.0", "height": 0.5, "x": 0.33 },
-  { "src": "models/symbiote.glb", "name": "Symbiote Spider-Man", "note": "Marvel's Spider-Man 2 · model by CVRxEarth, CC BY 4.0", "height": 0.57, "x": 0.99, "turn": -0.3 }
+  { "src": "models/miles.glb", "name": "Miles Morales", "note": "Posed after Ultimate Invasion #1 (Sara Pichelli) · model by CVRxEarth, CC BY 4.0", "height": 0.66, "x": -1.22, "base": true, "tap": "web" },
+  { "src": "models/symbiote.glb", "name": "Symbiote Spider-Man", "note": "Posed after Secret Wars #8 (Mike Zeck) · model by CVRxEarth, CC BY 4.0", "height": 0.57, "x": -0.6, "turn": 0.1, "base": true, "tap": "web" },
+  { "src": "models/gauntlet.glb", "name": "Infinity Gauntlet", "note": "Click it. Model by Gothic_404, CC BY 4.0", "height": 0.88, "x": 0.12, "tap": "snap" },
+  { "src": "models/amazing.glb", "name": "The Amazing Spider-Man", "note": "Posed after Spider-Man #1 (Todd McFarlane) · model by Mr. P, CC BY 4.0", "height": 0.38, "x": 0.88, "turn": -0.12, "base": true, "tap": "web" }
 ]

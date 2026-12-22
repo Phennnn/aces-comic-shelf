@@ -40,7 +40,7 @@ https://github.com/Phennnn/aces-comic-shelf/raw/main/media/showcase.mp4
 - **Phone:** drag to look around, pinch to zoom, flick sideways for the next bookcase, hold a comic to see its caption, tap to take it out. Works upright or on its side, on phones and tablets.
 - **Install it like an app:** on Android (Chrome), menu → *Add to Home screen* / *Install app*; on iPhone or iPad (Safari), Share → *Add to Home Screen*. It opens full-screen from its own icon. It still needs the internet: there's no offline mode.
 - **Backup:** *Backup* saves everything this browser keeps (progress, prices, ratings, notes, added books) to a file, and loads it back. See [Your data](#your-data).
-- **Display spot:** real 3D models (`.glb`) can stand on top of the shelf. See [Put a model on display](#put-a-model-on-display).
+- **Display spot:** real 3D models (`.glb`) can stand on top of the shelf. Click the Infinity Gauntlet and it snaps: half of the Spider-Men turn to dust for a few seconds. Click a Spider-Man and he hops and spins. See [Put a model on display](#put-a-model-on-display).
 
 ## Run it
 
@@ -67,16 +67,18 @@ To add one by hand, add an entry to [`comics.json`](comics.json): title, publish
 Put a `.glb` file in a `models/` folder and list it in [`display.json`](display.json):
 
 ```json
-[{ "src": "models/infinity-gauntlet.glb", "name": "Infinity Gauntlet", "note": "Marvel Legends", "height": 0.45 }]
+[{ "src": "models/infinity-gauntlet.glb", "name": "Infinity Gauntlet", "note": "Marvel Legends", "height": 0.45, "tap": "snap" }]
 ```
 
 `height` is in shelf units, where a comic is 0.96 tall. Add `"x"` (from -1.5 to 1.5) to choose its spot along the shelf, and `"turn"` (radians) to angle it. With a model listed, the camera frames a little higher so the top of the shelf is in view. Hover the model and it turns like it's on a turntable.
 
-Sketchfab downloads are usually too heavy for a phone and often stand with their arms straight out. [`tools/figures/bake.py`](tools/figures/bake.py) runs in Blender without opening it: it lowers the arms, freezes the pose, shrinks textures to 1k WebP and compresses the mesh with Draco. The commands for the four on the shelf are at the top of the script. Together they went from 67 MB to 2.9 MB.
+Two optional extras: `"base": true` stands it on a small round base, and `"tap"` is what a click does (`"web"` hops and spins, `"snap"` is the Gauntlet). Each plays the sound of the same name in `sounds/`.
+
+Sketchfab downloads are usually too heavy for a phone and often stand with their arms straight out. [`tools/figures/bake.py`](tools/figures/bake.py) runs in Blender without opening it: it poses the figure, freezes the pose, shrinks textures to 1k WebP and compresses the mesh with Draco. The poses are in [`tools/figures/figures.json`](tools/figures/figures.json), and the command is at the top of the script. Together they went from 67 MB to 2.9 MB.
 
 ### On display now
 
-All four are free Sketchfab models under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Each was posed with its arms lowered (Miles was already posed), stripped of its skeleton and compressed for the web. Their captions on the shelf credit the creators too.
+All four are free Sketchfab models under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The three Spider-Men were posed in Blender after comic covers: Miles after [*Ultimate Invasion* #1](https://www.marvel.com/articles/comics/miles-morales-sara-pichelli-ultimate-invasion-1-variant-cover) (Sara Pichelli variant), the symbiote suit after [*Secret Wars* #8](https://www.marvel.com/comics/issue/10590/slug) (Mike Zeck, 1984) and the Amazing suit after [*Spider-Man* #1](https://www.marvel.com/comics/issue/10767/spider-man_1990_1) (Todd McFarlane, 1990). All four were stripped of their skeletons and compressed for the web. Their captions on the shelf credit the creators too.
 
 | Figure | Model | Creator |
 | --- | --- | --- |
@@ -110,7 +112,7 @@ ffmpeg -framerate 30 -i frames/%05d.jpg -c:v libx264 -pix_fmt yuv420p -crf 16 ..
 cd ../../video && npx hyperframes render
 ```
 
-The music and page-turn sounds were made with ElevenLabs.
+The music, page-turn, snap and web sounds were made with ElevenLabs.
 
 ## Note on the artwork
 
