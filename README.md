@@ -26,6 +26,8 @@ https://github.com/Phennnn/aces-comic-shelf/raw/main/media/showcase.mp4
 - **Wishlist:** books I don't own yet sit on the shelf too, marked as wishlist.
 - **Sound:** page-turn sounds, a soft tick when you tick off an issue, a click for the light switch and a quiet room tone, all toggled with *Sound on* in the corner.
 - **Add a comic:** *+ Add a comic*, then **Scan** the barcode on the back of the book (or type its ISBN), and Open Library fills in the title, writer, year, pages and cover. Or fill it in by hand. Scanning uses your camera; where there's no camera, or the page isn't on `localhost` or `https`, it asks for a photo of the barcode instead.
+- **Should I get it?:** take a photo of a comic in a shop, type the price if you like, and an AI says what it is, whether it's good, whether the price is fair, if you can start there and how it fits your shelf. One tap puts it on the wishlist or the shelf. It needs [switching on](#switch-on-should-i-get-it); without that, *Ask my own AI app* hands the same photo and question to an app you already use, for free. It can be wrong: check before you pay.
+- **Accessibility:** bigger text, high contrast and less motion (it follows your device's settings until you choose), a *Read aloud* button that uses your device's own voice, and the whole shelf by keyboard: arrows to choose, Enter to take out and open, Esc to put back. Screen readers hear each comic, and *List* has them all in a table.
 - **Search and filter:** type in the search box (or press `/`), or pick Owned, Wishlist, Reading, Marvel or DC. Matching books step forward and glow; the rest dim.
 - **Reading tracker:** with a book in your hands, tick off the issues you've read (they get a green tick on the issue pages) and mark the one you're reading now. That book gets a gold ribbon bookmark down its spine.
 - **Collection plaque:** a brass plate at the end of the top shelf with your totals: books, issues, pages, issues read, your reading streak, wishlist, and what you're reading.
@@ -44,7 +46,7 @@ https://github.com/Phennnn/aces-comic-shelf/raw/main/media/showcase.mp4
 
 ## Run it
 
-It's one static page, so any local web server works:
+Everything except the AI in *Should I get it?* is one static page, so any local web server works:
 
 ```sh
 python -m http.server 5174
@@ -54,13 +56,24 @@ Then open <http://localhost:5174>.
 
 ## Your data
 
-The shelf has no server, so what you do on it (reading progress, prices, ratings and notes, the books you add) is kept in the browser you use, for the address you opened it at. Another browser, another device, or the same shelf at another address starts empty, and clearing your browser data wipes it. *Backup* on the page saves all of it to one file; *Load a backup* on any other copy of the shelf brings it back.
+The shelf has no account or database, so what you do on it (reading progress, prices, ratings and notes, the books you add) is kept in the browser you use, for the address you opened it at. Another browser, another device, or the same shelf at another address starts empty, and clearing your browser data wipes it. *Backup* on the page saves all of it to one file; *Load a backup* on any other copy of the shelf brings it back. The one thing that leaves your browser is a question to *Should I get it?*: the photo, what you type there, and your shelf's titles, ratings and reading progress go to the AI. Notes and prices paid don't.
 
 ## Add a comic
 
 The quick way is *+ Add a comic* on the page. Books you add that way are saved in your browser only. To make them part of the project, press *Download comics.json* in the same window and replace [`comics.json`](comics.json) with the file it gives you (it carries your prices too, as `price`). Your reading progress also stays in the browser.
 
 To add one by hand, add an entry to [`comics.json`](comics.json): title, publisher, writer and artist, `status` (`owned` or `wishlist`), a `cover` in `covers/`, spine colours, a synopsis, and an `issues` list (`img` + `label`) for the inside pages. For a single issue, set `"format": "single"`. It stands on the shelf as a thin stapled comic with no hard covers, and its inside shows its own cover (no `issues` list needed). After adding comics, re-run the Blender script so the shelf shadows match.
+
+## Switch on *Should I get it?*
+
+[`api/scan.js`](api/scan.js) runs on Vercel and asks Claude through Vercel's [AI Gateway](https://vercel.com/docs/ai-gateway), so there's no AI key to store. Each question costs a little AI credit. In the Vercel project:
+
+1. Add AI Gateway credit, and set a monthly budget there so it can't run away.
+2. Under *Settings → Environment Variables*, add `SCAN_PASSCODE`: a long passcode only you know. The site is public, and this is what keeps strangers from spending your credit. Until it's set, the AI stays off.
+3. Optional: `SCAN_MODEL` picks another Claude 5.6 model, such as `anthropic/claude-sonnet-5.6` (cheaper). The default is `anthropic/claude-opus-5.6`.
+4. Redeploy. The page asks for the passcode the first time and remembers it in that browser.
+
+`node tools/scan.test.mjs` checks the function with a faked AI (run `npm install` first).
 
 ## Put a model on display
 
@@ -93,6 +106,7 @@ All four are free Sketchfab models under [CC BY 4.0](https://creativecommons.org
 | --- | --- |
 | The app: Three.js r170 from a CDN, no build step | [`index.html`](index.html) |
 | The room: a headless Blender script that models it, bakes the lighting and exports `room.glb` and `unit2.glb` (the second bookcase) | [`build_room.py`](build_room.py) |
+| *Should I get it?*, the one piece that runs on a server | [`api/scan.js`](api/scan.js) |
 | Book data | [`comics.json`](comics.json) |
 | The display spot for 3D models | [`display.js`](display.js), [`display.json`](display.json) |
 | The showcase video, made with [HyperFrames](https://hyperframes.heygen.com) | [`video/`](video) |

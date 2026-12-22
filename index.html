@@ -16,9 +16,10 @@
 <title>Ace's Comic Shelf</title>
 <style>
   html,body{margin:0;height:100%;background:#06060a;overflow:hidden;font-family:Manrope,system-ui,sans-serif;color:#efe6d6}
+  [hidden]{display:none!important}                       /* a display rule elsewhere must not bring hidden things back */
   canvas{display:block;touch-action:none}
-  nav{position:fixed;top:22px;left:28px;display:flex;gap:22px;font-size:13px;opacity:.75}
-  nav a{color:inherit;text-decoration:none}
+  nav{position:fixed;top:22px;left:28px;display:flex;flex-wrap:wrap;gap:8px 22px;font-size:13px;opacity:.75;text-shadow:0 0 6px #000}
+  nav button{all:unset;cursor:pointer;white-space:nowrap} nav .short{display:none}
   #title{position:fixed;left:6vw;bottom:9vh;line-height:.95;pointer-events:none;transition:opacity .5s}
   #title b{display:block;font:600 clamp(64px,11vw,148px)/.9 Oswald,Impact,sans-serif;text-transform:uppercase;letter-spacing:.01em;color:#ffcf8a;text-shadow:0 0 40px rgba(255,180,100,.25)}
   #title span{display:block;margin-top:.3em;font-size:clamp(22px,3.2vw,40px);font-weight:300;letter-spacing:.32em;text-transform:uppercase;opacity:.85}
@@ -31,12 +32,12 @@
   #caption i{font-style:normal;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:2px 7px;border-radius:99px;color:#0b0b0d;background:#7fd1a6}
   #caption i.want{background:#ffcf8a}
   #hint{position:fixed;left:50%;bottom:3.5vh;transform:translateX(-50%);font-size:12px;opacity:.65;transition:opacity .4s;pointer-events:none;white-space:nowrap}
-  #back{position:fixed;top:18px;right:24px;background:rgba(239,230,214,.08);color:inherit;border:1px solid rgba(239,230,214,.25);border-radius:99px;padding:8px 16px;font:inherit;font-size:13px;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .4s}
+  #back{position:fixed;top:18px;right:24px;background:rgba(239,230,214,.08);color:inherit;border:1px solid rgba(239,230,214,.25);border-radius:99px;padding:8px 16px;font:inherit;font-size:13px;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .4s,visibility .4s}
   body.open #title,body.open #caption{opacity:0!important}
   body.open #hint{opacity:.6}
   body.open #back{opacity:1;pointer-events:auto}
   /* search + filter chips */
-  #tools{position:fixed;top:14px;left:50%;transform:translateX(-50%);display:flex;gap:6px;align-items:center;transition:opacity .4s}
+  #tools{position:fixed;top:14px;right:24px;display:flex;gap:6px;align-items:center;transition:opacity .4s,visibility .4s}
   body.open #tools{opacity:0;pointer-events:none}
   #q{width:230px;padding:8px 14px;border-radius:99px;border:1px solid rgba(239,230,214,.2);background:rgba(10,10,12,.85);color:inherit;font:inherit;font-size:13px;backdrop-filter:blur(10px)}
   #q::placeholder{color:rgba(239,230,214,.62)}
@@ -45,7 +46,7 @@
   #count{font-size:12px;min-width:54px;padding:4px 8px;border-radius:99px;background:rgba(10,10,12,.85)}
   #count:empty{visibility:hidden}
   /* reading tracker, beside the book in your hands */
-  #track{position:fixed;right:24px;top:70px;width:250px;max-height:calc(100vh - 140px);overflow:auto;padding:14px 16px;border-radius:12px;background:rgba(14,13,16,.7);border:1px solid rgba(239,230,214,.12);backdrop-filter:blur(10px);font-size:13px;opacity:0;pointer-events:none;transition:opacity .4s}
+  #track{position:fixed;right:24px;top:70px;width:250px;max-height:calc(100vh - 140px);overflow:auto;padding:14px 16px;border-radius:12px;background:rgba(14,13,16,.7);border:1px solid rgba(239,230,214,.12);backdrop-filter:blur(10px);font-size:13px;opacity:0;pointer-events:none;transition:opacity .4s,visibility .4s}
   body.open #track{opacity:1;pointer-events:auto}
   #track h4{margin:0 0 10px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;opacity:.6}
   #track label{display:flex;gap:8px;align-items:center;cursor:pointer;padding:3px 0}
@@ -99,13 +100,33 @@
   #stats .bar strong{position:absolute;font-size:12px;font-weight:600;color:#efe6d6;transform:translateY(-4px)}
   #stats .bar[data-tip]:hover::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 6px);white-space:nowrap;padding:5px 9px;border-radius:7px;background:#efe6d6;color:#0b0b0d;font-size:12px;z-index:2}
   #stats .note{margin:10px 0 0;font-size:12px;color:rgba(239,230,214,.7)}
+  /* should I get it? */
+  #ask p,#access p{margin:0 0 12px;line-height:1.5;color:rgba(239,230,214,.85)}
+  #askPhoto{display:block;max-width:100%;max-height:34vh;margin:0 auto 10px;border-radius:8px}
+  #askPick{margin-bottom:14px} #askMsg:empty{display:none} #ask #askMsg{margin:14px 0 0}
+  #passRow{margin-top:10px}
+  #answer:not(:empty){margin-top:16px;padding-top:16px;border-top:1px solid rgba(239,230,214,.18);font-size:14px;line-height:1.5}
+  #answer h3{margin:10px 0 2px;font-size:19px} #answer small{font-size:12.5px;color:rgba(239,230,214,.75)}
+  #answer dt{margin-top:12px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:rgba(239,230,214,.7)} #answer dd{margin:2px 0 0}
+  #answer a{color:#ffcf8a} #answer .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .verdict{display:inline-block;padding:5px 14px;border-radius:99px;font-weight:700;font-size:15px;color:#0b0b0d;background:#efe6d6}
+  .verdict.get{background:#7fd1a6} .verdict.wait{background:#ffcf8a} .verdict.skip{background:#ff9a8a}
+  /* accessibility: a visible focus ring, and three switches that put a class on <body> */
+  :is(button,a,input,select,textarea,summary,canvas):focus-visible{outline:3px solid #ffcf8a!important;outline-offset:2px}
+  canvas:focus-visible{outline-offset:-3px!important}
+  body:not(.open) :is(#track,#back),body.open :is(#tools,.case){visibility:hidden} /* faded out is still there for the Tab key: this isn't */
+  dialog label.opt{flex-direction:row;align-items:flex-start;gap:12px;padding:10px 0;font-size:15px;letter-spacing:0;text-transform:none;opacity:1;cursor:pointer}
+  #access .opt input{width:22px;height:22px;margin:0;flex:none;accent-color:#7fd1a6} #access .opt small{display:block;margin-top:2px;font-size:13px;color:rgba(239,230,214,.75)}
+  #access h3{margin:14px 0 6px;font-size:15px} #access kbd{padding:1px 7px;border:1px solid rgba(239,230,214,.35);border-radius:5px;font:600 12px Inter,sans-serif}
+  #access li{margin:5px 0} #access ul{margin:0;padding-left:18px;line-height:1.5}
+  #about{margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid rgba(239,230,214,.12)} #about summary{cursor:pointer;padding:6px 0} #about p{margin:4px 0;line-height:1.5;white-space:pre-line}
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   .case{position:fixed;top:50%;transform:translateY(-50%);width:46px;height:46px;border-radius:50%;border:1px solid rgba(239,230,214,.25);background:rgba(10,10,12,.7);color:#efe6d6;font-size:30px;font-weight:300;line-height:1;cursor:pointer;backdrop-filter:blur(8px);transition:opacity .25s}
   #prevCase{left:18px} #nextCase{right:18px}
   .case:disabled{opacity:.25;cursor:default}
   body.open .case{opacity:0;pointer-events:none}
   /* add a comic */
-  dialog{width:min(640px,92vw);max-height:90vh;overflow:auto;padding:22px 24px;border-radius:14px;border:1px solid rgba(239,230,214,.15);background:#141318;color:inherit;font-size:13px}
+  dialog{box-sizing:border-box;width:min(690px,94vw);max-height:90vh;overflow:auto;padding:22px 24px;border-radius:14px;border:1px solid rgba(239,230,214,.15);background:#141318;color:inherit;font-size:13px}
   dialog::backdrop{background:rgba(0,0,0,.6);backdrop-filter:blur(3px)}
   dialog h2{margin:0 0 14px;font:600 30px/1 Oswald,Impact,sans-serif;letter-spacing:.02em;color:#ffcf8a;text-transform:uppercase}
   dialog .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
@@ -123,22 +144,39 @@
   #camStop{position:absolute;right:8px;bottom:8px}
   #lookmsg{min-height:18px;margin:0 0 10px;font-size:12px;opacity:.75}
   #preview{display:none;float:right;width:86px;height:129px;background:center/cover no-repeat;margin:0 0 8px 12px;border-radius:3px;box-shadow:0 4px 14px rgba(0,0,0,.5)}
-  dialog footer{display:flex;gap:8px;align-items:center;margin-top:16px}
+  dialog footer{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:16px}
   dialog footer span{flex:1}
-  /* narrower screens: the search bar drops below the menu; on phones it wraps, and the tracker sits at the bottom */
-  @media (max-width:1180px){#tools{top:50px;left:10px;right:10px;transform:none;flex-wrap:wrap;justify-content:center}}
+  /* narrower screens: the search bar drops below the menu (--navb: the menu's bottom edge, set in resize()); on phones it wraps, and the tracker sits at the bottom */
+  @media (max-width:1560px){#tools{top:calc(var(--navb,40px) + 8px);left:10px;right:10px;flex-wrap:wrap;justify-content:center}}
   /* phones on their side: the title shrinks with the height, or it runs into the shelf */
   @media (max-height:500px){#title b{font-size:13vh} #title span{font-size:4.5vh} #title{bottom:12vh}}
   @media (max-width:640px){
-    nav{left:14px;gap:12px;transition:opacity .4s} nav .long{display:none} body.open nav{opacity:0;pointer-events:none}
+    nav{top:16px;left:14px;right:14px;gap:8px 14px;transition:opacity .4s} nav .long{display:none} nav .short{display:inline} body.open nav{opacity:0;pointer-events:none}
     #hint{white-space:normal;width:88vw;text-align:center}
     #list .opt{display:none}
-    #tools{left:10px;right:10px;transform:none;flex-wrap:wrap;justify-content:center;gap:5px}
+    #tools{gap:5px}
     #q{width:100%;box-sizing:border-box}
     .chip{padding:5px 9px;font-size:11px}
     #track{left:10px;right:10px;width:auto;top:auto;bottom:10px;max-height:36vh}
     dialog .grid{grid-template-columns:1fr}
   }
+  /* big text: zoom scales vw and vh too, so those sizes are divided back */
+  body.big{--z:1.35}
+  body.big :is(nav,#tools,#track,#back,dialog,#caption,#hint){zoom:var(--z)}
+  body.big #tools{top:calc((var(--navb,40px) + 8px) / var(--z));left:8px;right:8px;flex-wrap:wrap;justify-content:center}
+  body.big nav{right:14px}
+  body.big dialog{width:min(690px,calc(94vw / var(--z)));max-height:calc(90vh / var(--z))}
+  body.big #list{width:calc(94vw / var(--z))}
+  body.big #caption{max-width:calc(80vw / var(--z))} body.big #hint{white-space:normal;width:calc(88vw / var(--z));text-align:center}
+  body.big #track{max-height:calc((100vh - 200px) / var(--z))}
+  @media (max-width:640px){body.big #track{max-height:calc(42vh / var(--z))} body.big #list :is(th,td):first-child{display:none}}
+  body.contrast :is(#hint,#title span,#track h4,dialog label,#lookmsg),body.contrast:not(.open) nav{opacity:1}
+  body.contrast :is(nav,#hint){background:#000;padding:6px 12px;border-radius:10px}
+  body.contrast :is(#caption,#track,dialog,#q,#back,.case,#count:not(:empty),.chip:not([aria-pressed=true])){background:#000;color:#fff;border-color:#fff}
+  body.contrast :is(#caption p,#upnext,dialog p,dialog small,dialog dt,#stats h3,#stats .tile span,#list th button,#stats .bar em,dialog .note,#q::placeholder){color:#fff!important}
+  body.contrast :is(#track,dialog) :is(input,select,textarea,button:not(.go):not(.t)){border-color:#fff}
+  body.contrast #stars button:not(.on){color:#999}
+  body.calm *,body.calm::after{transition:none!important}
   /* fonts, last so they win: Space Grotesk for the UI (controls inherit it), Manrope for reading, Inter for numbers */
   nav,#tools,#back,#track,dialog,#caption h3,.case{font-family:"Space Grotesk",system-ui,sans-serif}
   #track #note,dialog p,#caption span{font-family:Manrope,system-ui,sans-serif}
@@ -146,7 +184,8 @@
 </style>
 </head>
 <body>
-<nav><a href="#" id="addLink">+ Add<span class="long"> a comic</span></a><a href="#" id="listLink">List</a><a href="#" id="statsLink">Stats</a><a href="#" id="backupLink">Backup</a><a href="#" id="lights" aria-pressed="false">Lights off</a><a href="#" id="sound" aria-pressed="true">Sound on</a></nav>
+<nav><button type="button" id="addLink">+ Add<span class="long"> a comic</span></button><button type="button" id="askLink"><span class="long">Should I get it?</span><span class="short">Get it?</span></button><button type="button" id="listLink">List</button><button type="button" id="statsLink">Stats</button><button type="button" id="backupLink">Backup</button><button type="button" id="lights" aria-pressed="false">Lights off</button><button type="button" id="sound" aria-pressed="true">Sound on</button><button type="button" id="accessLink">Accessibility</button></nav>
+<div id="say" class="sr" role="status"></div>
 <div id="tools">
   <input id="q" type="search" placeholder="Search title, writer, artist…  ( / )" aria-label="Search the shelf">
   <button class="chip" data-f="all" aria-pressed="true">All</button><button class="chip" data-f="owned" aria-pressed="false">Owned</button><button class="chip" data-f="wishlist" aria-pressed="false">Wishlist</button><button class="chip" data-f="reading" aria-pressed="false">Reading</button><button class="chip" data-f="marvel" aria-pressed="false">Marvel</button><button class="chip" data-f="dc" aria-pressed="false">DC</button>
@@ -158,7 +197,8 @@
 <div id="hint">Drag to look around · scroll to zoom · click a comic to take it out</div>
 <button id="back">Put it back</button>
 <button class="case" id="prevCase" aria-label="Previous bookcase" hidden>‹</button><button class="case" id="nextCase" aria-label="Next bookcase" hidden>›</button>
-<aside id="track" aria-label="Reading tracker">
+<aside id="track" aria-label="The comic in your hands">
+  <div id="about"><button type="button" id="aloud" aria-pressed="false">Read aloud</button><details><summary>About this comic</summary><p></p></details></div>
   <div id="reading"><h4>Reading tracker</h4>
     <label><input type="checkbox" id="now"> Currently reading <small>(ribbon bookmark)</small></label>
     <div class="bar"><b></b></div><small id="prog"></small>
@@ -175,7 +215,38 @@
   </div>
   <button id="remove" class="danger" hidden>Remove from shelf</button>
 </aside>
+<dialog id="ask" aria-labelledby="askTitle"><form method="dialog">
+  <h2 id="askTitle">Should I get it?</h2>
+  <p>Take a photo of the cover. The AI says what it is, whether it’s good, and whether the price is fair. It can be wrong, so check before you pay.</p>
+  <img id="askPhoto" alt="The comic you’re asking about" hidden>
+  <button type="button" id="askPick">Take or pick a photo</button><input type="file" id="askFile" accept="image/*" hidden>
+  <div class="grid">
+    <label>Price they’re asking (₱)<input id="askPrice" type="number" min="0" step="any" inputmode="decimal"></label>
+    <label>Normal price, if you know it (₱)<input id="askWas" type="number" min="0" step="any" inputmode="decimal"></label>
+    <label class="wide">Anything else?<input id="askNote" maxlength="500" placeholder="It’s on sale. Can I start with this one?"></label>
+  </div>
+  <label id="passRow" hidden>Passcode<input type="password" id="askPass" autocomplete="current-password"></label>
+  <p id="askMsg" role="status"></p>
+  <div id="answer"></div>
+  <p style="margin:16px 0 0;font-size:12px">Your photo, what you type here, and your shelf’s titles, ratings and reading progress go to the AI. Your notes and what you paid don’t.</p>
+  <footer><button type="button" class="go" id="askGo">Ask here</button><button type="button" id="askShare">Ask my own AI app</button><span></span><button value="close">Close</button></footer>
+</form></dialog>
+
+<dialog id="access" aria-labelledby="accessTitle"><form method="dialog">
+  <h2 id="accessTitle">Accessibility</h2>
+  <label class="opt"><input type="checkbox" data-a="big"><span>Bigger text and buttons</span></label>
+  <label class="opt"><input type="checkbox" data-a="contrast"><span>High contrast<small>Solid black panels, white text and clear borders</small></span></label>
+  <label class="opt"><input type="checkbox" data-a="calm"><span>Less motion<small>Books and pages move at once instead of gliding. No film grain</small></span></label>
+  <h3>Read aloud</h3>
+  <p>Take a comic out and press Read aloud: your device’s own voice reads its details and story. It works on the AI’s answers too.</p>
+  <h3>Without a mouse</h3>
+  <ul><li><kbd>Tab</kbd> moves between the shelf and the buttons</li><li>On the shelf, <kbd>←</kbd> <kbd>→</kbd> choose a comic and <kbd>Enter</kbd> takes it out</li>
+  <li><kbd>Enter</kbd> again opens it, then <kbd>←</kbd> <kbd>→</kbd> turn the pages</li><li><kbd>Esc</kbd> puts it back</li><li><kbd>/</kbd> jumps to the search box</li></ul>
+  <footer><span></span><button class="go" value="close">Close</button></footer>
+</form></dialog>
+
 <dialog id="add"><form method="dialog">
+  <input type="hidden" name="price">
   <div id="preview" role="img" aria-label="Cover preview"></div>
   <h2>Add a comic</h2>
   <div class="isbn"><input name="isbn" inputmode="numeric" placeholder="ISBN from the back of the book (978…)" aria-label="ISBN"><button type="button" id="scan" title="Scan the barcode on the back with your camera, or a photo of it">Scan</button><button type="button" id="lookup">Look up</button></div>
@@ -210,7 +281,7 @@
 
 <dialog id="list"><form method="dialog">
   <h2>The collection</h2>
-  <table><thead><tr><th></th><th data-k="title"><button type="button">Title</button></th><th class="opt" data-k="publisher"><button type="button">Publisher</button></th><th class="opt" data-k="year"><button type="button">Year</button></th><th data-k="shelf"><button type="button">Shelf</button></th><th class="num" data-k="read"><button type="button">Read</button></th><th class="num opt" data-k="stars"><button type="button">Rating</button></th><th class="num opt" data-k="price"><button type="button">Price</button></th></tr></thead><tbody></tbody></table>
+  <table><thead><tr><th><span class="sr">Cover</span></th><th data-k="title"><button type="button">Title</button></th><th class="opt" data-k="publisher"><button type="button">Publisher</button></th><th class="opt" data-k="year"><button type="button">Year</button></th><th data-k="shelf"><button type="button">Shelf</button></th><th class="num" data-k="read"><button type="button">Read</button></th><th class="num opt" data-k="stars"><button type="button">Rating</button></th><th class="num opt" data-k="price"><button type="button">Price</button></th></tr></thead><tbody></tbody></table>
   <footer><span id="listCount"></span><button class="go" value="close">Close</button></footer>
 </form></dialog>
 
@@ -746,7 +817,7 @@ function boxToGroup(m) {
 // ---------- state ----------
 const $ = s => document.querySelector(s), caption = $('#caption'), hint = $('#hint');
 const pointer = new THREE.Vector2(9, 9), ray = new THREE.Raycaster();
-let hovered = null, active = null, state = 'shelf', turned = 0, token = 0;
+let hovered = null, keyed = null, active = null, state = 'shelf', turned = 0, token = 0;
 const camStart = V(-1.8, 1.3, 8.5), lookStart = V(-1.4, 1.1, 0);
 // with models on display, frame a little higher and wider so the top of the shelf is in view
 const tall = DISPLAY.length > 0, CAM_Z = tall ? 4.7 : 3.8;
@@ -882,6 +953,7 @@ function showProgress(c) {
 }
 function fillTracker(c) {
   const r = rec(c), own = c.status !== 'wishlist', n = c.issues.length;
+  $('#about p').textContent = aboutText(c);
   $('#reading').hidden = !own;                           // you can't read what you don't have yet
   $('#remove').hidden = !c.added;
   $('#now').checked = r.now; showProgress(c);
@@ -946,12 +1018,13 @@ $('#remove').onclick = () => {
 // ---------- + Add a comic: look it up by ISBN on Open Library, or fill it in ----------
 const dlg = $('#add'), form = dlg.querySelector('form'), F = n => form.elements[n], msg = $('#lookmsg');
 let coverData = null;                                    // the cover, shrunk to a JPEG data URL so it fits in localStorage
-const shrink = async blob => {
-  const img = await createImageBitmap(blob), w = Math.min(455, img.width), [cv, x] = canvas(w, Math.round(img.height * w / img.width));
+const shrink = async (blob, max = 455) => {
+  const img = await createImageBitmap(blob), w = Math.min(max, img.width), [cv, x] = canvas(w, Math.round(img.height * w / img.width));
   x.drawImage(img, 0, 0, cv.width, cv.height); return cv.toDataURL('image/jpeg', 0.85);
 };
 const showCover = d => { coverData = d; $('#preview').style.backgroundImage = d ? `url("${d}")` : ''; $('#preview').style.display = d ? 'block' : 'none'; };
-$('#addLink').onclick = e => { e.preventDefault(); form.reset(); showCover(null); msg.textContent = 'Scan the barcode or type the ISBN: title, pages and cover fill in by themselves. Or fill it in yourself.'; dlg.showModal(); };
+function openAdd() { form.reset(); F('price').value = ''; showCover(null); msg.textContent = 'Scan the barcode or type the ISBN: title, pages and cover fill in by themselves. Or fill it in yourself.'; dlg.showModal(); }
+$('#addLink').onclick = openAdd;
 F('file').onchange = async e => { if (e.target.files[0]) showCover(await shrink(e.target.files[0])); };
 async function lookup() {
   const isbn = F('isbn').value.replace(/[^0-9Xx]/g, '');
@@ -1019,7 +1092,7 @@ dlg.addEventListener('close', () => {
     id: Date.now(), title: v('title'), edition: v('edition'), publisher: v('publisher'), year: +v('year') || '', writer: v('writer'), artist: v('artist'),
     pages: +v('pages') || 200, format: v('format'), collects: v('collects'), isbn: isbn || undefined,
     cover: coverData ?? '', spine: v('spine'), ink: inkFor(v('spine')), status: v('status'),
-    blurb: v('blurb') || ' ', synopsis: v('synopsis') || 'No synopsis yet.',
+    price: +v('price') || undefined, blurb: v('blurb') || ' ', synopsis: v('synopsis') || 'No synopsis yet.',
     issues: v('issues') ? v('issues').split('\n').map(s => s.trim()).filter(Boolean).map(label => ({ label })) : undefined,
   };
   if (!c.title) return;
@@ -1031,6 +1104,78 @@ const download = (name, data) => {
   a.click(); URL.revokeObjectURL(a.href);
 };
 $('#export').onclick = () => download('comics.json', COMICS.map(({ added, id, ...c }) => c)); // your additions in, ready to drop into the project
+
+// ---------- should I get it?: a photo of a comic goes to the AI (api/scan.js), a verdict comes back ----------
+const ask = $('#ask'), askMsg = $('#askMsg'); let askBlob = null, askData = null;
+const shelfText = () => COMICS.map(c => {
+  const r = READ[c.title]?.r.length ?? 0, stars = note(c).stars;
+  return `- ${c.title}${c.edition ? ` (${c.edition})` : ''}${c.writer ? ` by ${c.writer}` : ''}: ${c.status === 'wishlist' ? 'wishlist, not owned' : `owned${isReading(c) ? ', reading now' : isDone(c) ? ', finished' : r ? `, ${r} of ${c.issues.length} issues read` : ''}`}${stars ? `, rated ${stars}/5` : ''}`;
+}).join('\n');
+$('#askLink').onclick = () => { if (state === 'shelf') ask.showModal(); };
+$('#askPick').onclick = () => $('#askFile').click();
+$('#askFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { askData = await shrink(f, 900); askBlob = f; } catch { askMsg.textContent = 'Couldn’t open that photo. Try another one.'; return; }
+  $('#askPhoto').src = askData; $('#askPhoto').hidden = false; $('#askPick').textContent = 'Change the photo'; askMsg.textContent = ''; $('#answer').replaceChildren();
+};
+const ASK_ERRORS = {
+  setup: 'The AI isn’t switched on for this site yet. “Ask my own AI app” works now, and it’s free.', photo: 'That photo didn’t go through. Try another one.',
+  passcode: 'Type the scanner’s passcode, then ask again.', credit: 'The AI credit has run out. “Ask my own AI app” still works.', ai: 'The AI didn’t answer. Try again in a minute, or use “Ask my own AI app”.',
+};
+$('#askGo').onclick = async () => {
+  if (!askData) { askMsg.textContent = 'Take or pick a photo first.'; return; }
+  const pass = $('#askPass').value || store('pass') || '', busy = on => { $('#askGo').disabled = $('#askPick').disabled = on; };
+  busy(true); $('#answer').replaceChildren(); askMsg.textContent = 'Looking at your comic… this can take up to a minute.';
+  try {
+    const r = await fetch('api/scan', { method: 'POST', headers: { 'content-type': 'application/json', 'x-passcode': encodeURIComponent(pass) },
+      body: JSON.stringify({ image: askData, price: +$('#askPrice').value, was: +$('#askWas').value, question: $('#askNote').value.trim(), shelf: shelfText() }) });
+    const a = await r.json().catch(() => ({ error: r.ok || r.status >= 502 ? 'ai' : 'setup' })); // no function behind the page: a plain web server answers with a web page
+    if (a.error) {
+      if (a.error === 'passcode') { const wrong = !!pass; store('pass', null); $('#passRow').hidden = false; $('#askPass').value = ''; $('#askPass').focus(); askMsg.textContent = wrong ? 'That passcode isn’t right. Try again.' : ASK_ERRORS.passcode; }
+      else askMsg.textContent = ASK_ERRORS[a.error] ?? ASK_ERRORS.ai;
+      return;
+    }
+    store('pass', pass); $('#passRow').hidden = true; askMsg.textContent = ''; showAnswer(a);
+  } catch { askMsg.textContent = 'No connection. Check your internet and try again.'; } finally { busy(false); }
+};
+function showAnswer(a) {
+  const mine = a.owned && COMICS.find(c => c.title === a.owned), name = [a.title, a.edition].filter(Boolean).join(', ') || 'I can’t tell which comic this is';
+  const look = { 'get it': ['get', 'Get it'], wait: ['wait', 'Wait'], skip: ['skip', 'Skip it'] }[a.verdict] ?? ['', 'Not enough to say'];
+  const rows = [['What it’s about', a.about], ['The price', a.price], ['Can you start here?', a.startHere], ['Does it fit your shelf?', a.fit], ['It could also be', a.otherGuesses.join(' · ')]].filter(([, v]) => v);
+  $('#answer').innerHTML = `<span class="verdict ${look[0]}">${look[1]}</span><h3>${esc(name)}</h3>
+    <small>${esc([a.publisher, a.year, a.writer, a.artist].filter(Boolean).join(' · '))}${a.title ? ` · ${a.sure === 'sure' ? 'Sure about which comic it is' : a.sure === 'fairly sure' ? 'Fairly sure it’s this one' : 'Only guessing which one'}` : ''}</small>
+    <p style="margin:10px 0 0">${esc(a.why)}</p>${mine ? `<p style="margin:8px 0 0"><b>${mine.status === 'wishlist' ? 'It’s on your wishlist.' : 'You already own this one.'}</b></p>` : ''}
+    <dl style="margin:0">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}${a.sources.length ? `<dt>Checked on</dt><dd>${a.sources.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(new URL(u).hostname.replace(/^www\./, ''))}</a>`).join(' · ')}</dd>` : ''}</dl>
+    <div class="acts">${'speechSynthesis' in window ? '<button type="button" class="aloud" aria-pressed="false">Read aloud</button>' : ''}${a.title && !mine ? '<button type="button" data-add="wishlist">Add to wishlist</button><button type="button" data-add="owned">I got it</button>' : ''}</div>`;
+  const box = $('#answer');
+  if (box.querySelector('.aloud')) box.querySelector('.aloud').onclick = e => readAloud(e.target, [look[1], name, a.why, ...rows.flat()].join('.\n'));
+  for (const b of box.querySelectorAll('[data-add]')) b.onclick = async () => {  // the usual form, filled in: you check it, then save
+    const single = /^#?\d+$/.test(a.edition ?? ''), price = $('#askPrice').value;
+    ask.close(); openAdd();
+    F('title').value = single ? `${a.title} #${a.edition.replace('#', '')}` : a.title; F('edition').value = single ? '' : a.edition ?? '';
+    F('publisher').value = [...F('publisher').options].find(o => a.publisher?.toLowerCase().includes(o.value.toLowerCase()))?.value ?? 'Other';
+    F('writer').value = a.writer ?? ''; F('artist').value = a.artist ?? ''; F('year').value = a.year?.match(/\d{4}/)?.[0] ?? ''; F('synopsis').value = a.about;
+    F('status').value = b.dataset.add; if (single) { F('format').value = 'single'; F('pages').value = 32; }
+    if (b.dataset.add === 'owned') F('price').value = price;
+    msg.textContent = 'Filled in from your photo. Check the details, then add it.'; showCover(await shrink(askBlob));
+  };
+  box.scrollIntoView({ block: 'start' }); say(`${look[1]}. ${name}. ${a.why}`);
+}
+// free, no setup: hand the photo and the question to an AI app you already use (Gemini, ChatGPT, Claude…)
+$('#askShare').onclick = async () => {
+  if (!askData) { askMsg.textContent = 'Take or pick a photo first.'; return; }
+  const price = +$('#askPrice').value, was = +$('#askWas').value, q = $('#askNote').value.trim();
+  const text = ['What comic is this, and should I get it? Tell me what it’s about (no spoilers), if it’s good, if I can start with it, and if the price is fair.',
+    price ? `They’re asking ₱${price}${was ? `, and the normal price is ₱${was}` : ''}.` : was ? `The normal price is ₱${was}.` : '', q, `My shelf:\n${shelfText()}`].filter(Boolean).join('\n\n');
+  const copied = await navigator.clipboard?.writeText(text).then(() => true, () => false);
+  const file = new File([Uint8Array.from(atob(askData.split(',')[1]), ch => ch.charCodeAt(0))], 'comic.jpg', { type: 'image/jpeg' });
+  if (navigator.canShare?.({ files: [file], text })) {
+    try { await navigator.share({ files: [file], text }); askMsg.textContent = copied ? 'Sent. If the app only got the photo, paste: the question is copied too.' : 'Sent.'; return; }
+    catch (e) { if (e.name === 'AbortError') return; }
+  }
+  askMsg.textContent = copied ? 'The question is copied. Open your AI app, add the photo and paste.' : 'This browser can’t share or copy. Open the page on your phone instead.';
+};
+ask.addEventListener('close', hush);
 
 // ---------- backup: everything this browser keeps, in one file, and back ----------
 const KEPT = { added: Array.isArray, read: o => o?.constructor === Object, price: o => o?.constructor === Object, notes: o => o?.constructor === Object, night: v => typeof v === 'boolean', sort: v => typeof v === 'string' };
@@ -1068,7 +1213,7 @@ function fillList() {
     <td class="num">${c.status === 'wishlist' ? '' : n ? `${r}/${n}${isReading(c) ? ' · now' : ''}` : '—'}</td>
     <td class="num opt" aria-label="${note(c).stars ?? 0} of 5 stars">${note(c).stars ? '★'.repeat(note(c).stars) : ''}</td>
     <td class="num opt">${c.price != null ? money(c.price) : ''}</td></tr>`).join('');
-  for (const b of document.querySelectorAll('#list .t')) b.onclick = () => { const m = rows[b.dataset.i].m; $('#list').close(); goCase(m.userData.k); take(m); };
+  for (const b of document.querySelectorAll('#list .t')) b.onclick = () => { const m = rows[b.dataset.i].m; $('#list').close(); goCase(m.userData.k); keyed = m; shelfEl.focus(); take(m); };
   $('#listCount').textContent = filtering() ? `${rows.length} of ${comics.length} (search or filter on)` : `${rows.length} books`;
 }
 for (const th of document.querySelectorAll('#list th[data-k]')) th.querySelector('button').onclick = () => {
@@ -1099,6 +1244,7 @@ function take(m) {
   active = m; const t = ++token;
   Object.assign(spin, { x: 0, y: 0, tx: 0, ty: 0.5 });  // arrives in a three-quarter view, spine showing
   hovered = null; caption.classList.remove('on'); fillTracker(m.userData.c);
+  say(`${m.userData.c.title} is in your hands. Enter opens it, Escape puts it back.`);
   document.body.classList.add('open'); document.body.style.cursor = '';
   setState('taking'); hint.textContent = HINTS.inspect;
   setTimeout(() => { if (t === token) setState('inspect'); }, 700);
@@ -1123,7 +1269,7 @@ function openBook() {
   setTimeout(() => {
     if (t !== token) return;
     boxToGroup(active); active.visible = false; openGroup.visible = true; setState('open');
-    setTimeout(() => { if (t === token && state === 'open') { turned = 1; pageSound(0.8); } }, 200);
+    setTimeout(() => { if (t === token && state === 'open') { turned = 1; pageSound(0.8); say(aboutText(active.userData.c)); } }, 200);
   }, 450);
 }
 // open → hands (and then the shelf, if `home`): the cover closes, the solid book comes back
@@ -1143,7 +1289,8 @@ function closeBook(home) {
 }
 // hands → shelf
 function putBack() {
-  document.activeElement?.blur();                      // a price or note still being typed saves on blur, while its book is known
+  const el = document.activeElement; el?.blur();       // a price or note still being typed saves on blur, while its book is known
+  hush(); if (keyed || el === shelfEl) shelfEl.focus();                  // taken out with the keyboard or from the list: carry on from that book
   if (state === 'open') return closeBook(true);
   if (!['taking', 'inspect', 'opening'].includes(state)) return;
   const t = ++token; setState('returning'); hint.textContent = HINTS.shelf;
@@ -1207,15 +1354,16 @@ renderer.domElement.addEventListener('click', e => {
   if (state === 'inspect') return ray.intersectObject(active)[0] ? openBook() : putBack();
   if (state !== 'open') return;
   const hit = ray.intersectObject(openGroup, true)[0];
-  if (!hit) return putBack();
-  const right = openGroup.worldToLocal(hit.point.clone()).x > spread.position.x;
+  if (hit) turnPage(openGroup.worldToLocal(hit.point.clone()).x > spread.position.x); else putBack();
+});
+function turnPage(right) {
   if (right && turned < leaves.length) { turned++; pageSound(); }
   else if (!right && turned > 1) { turned--; pageSound(); }
   else if (!right && turned === 1) closeBook(false);
-});
+}
 addEventListener('keydown', e => {
   if (e.key === 'Escape') putBack();
-  if (state === 'shelf' && CASES > 1 && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !document.querySelector('dialog[open]')) {
+  if (state === 'shelf' && CASES > 1 && !/INPUT|TEXTAREA|SELECT|CANVAS/.test(document.activeElement.tagName) && !document.querySelector('dialog[open]')) {
     if (e.key === 'ArrowRight') goCase(atCase + 1); else if (e.key === 'ArrowLeft') goCase(atCase - 1);
   }
 });
@@ -1227,6 +1375,7 @@ $('#back').onclick = putBack;
 $('#statsLink').onclick = e => { e.preventDefault(); openStats(); };
 
 function resize() {
+  document.body.style.setProperty('--navb', $('nav').getBoundingClientRect().bottom + 'px');
   camera.aspect = innerWidth / innerHeight;
   camEnd.z = CAM_Z * Math.max(1, 1.5 / camera.aspect);
   if (tall) { // keep the figures' heads clear of the toolbar: on a sideways phone it covers a quarter of the screen
@@ -1239,6 +1388,63 @@ function resize() {
 }
 addEventListener('resize', resize); resize();
 
+// ---------- accessibility: keyboard, screen reader, read aloud, and the three switches ----------
+const shelfEl = renderer.domElement;
+Object.assign(shelfEl, { tabIndex: 0 }); shelfEl.setAttribute('role', 'application');
+shelfEl.setAttribute('aria-label', 'The comic shelf. Left and right arrows choose a comic, Enter takes it out. The List button has every comic in a table.');
+function say(t) { $('#say').textContent = t; }           // read out by screen readers
+function lineFor(c) {
+  const want = c.status === 'wishlist', r = READ[c.title], n = note(c).stars;
+  return [c.publisher, c.writer, c.year].filter(Boolean).join(' · ') + (isReading(c) ? ' · Reading now' : r?.r.length ? ` · ${r.r.length}/${c.issues.length} read` : '')
+    + (n ? ` · ${'★'.repeat(n)}` : '') + (c.price == null ? '' : want ? ` · up to ${money(c.price)}` : ` · ${money(c.price)}`);
+}
+function aboutText(c) {
+  return [`${c.title}${c.edition ? `, ${c.edition}` : ''}.`, [c.publisher, c.year].filter(Boolean).join(', ') + '.', c.writer && `Written by ${c.writer}.`, c.artist && `Art by ${c.artist}.`,
+    c.collects && `Collects ${c.collects}.`, c.synopsis].filter(Boolean).join('\n');
+}
+shelfEl.addEventListener('keydown', e => {
+  const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+  if (!d && e.key !== 'Enter' && e.key !== ' ') return;
+  e.preventDefault();
+  if (state === 'shelf' && d) {                          // your books left to right, then the wishlist
+    const row = comics.filter(m => m.userData.match).sort((a, b) => (a.userData.c.status === 'wishlist') - (b.userData.c.status === 'wishlist') || a.userData.home.x - b.userData.home.x);
+    if (!row.length) return;
+    const i = row.indexOf(keyed); keyed = row[i < 0 ? (d > 0 ? 0 : row.length - 1) : (i + d + row.length) % row.length];
+    const c = keyed.userData.c; goCase(keyed.userData.k); say(`${c.title}. ${c.status === 'wishlist' ? 'Wishlist' : 'Owned'}. ${lineFor(c)}`);
+  } else if (state === 'shelf') { if (keyed) take(keyed); }
+  else if (state === 'inspect') { if (d) spin.ty += d * Math.PI / 4; else openBook(); }
+  else if (state === 'open') turnPage(d !== -1);
+});
+shelfEl.addEventListener('mousedown', e => { e.preventDefault(); document.activeElement?.blur(); }); // clicking the shelf doesn't switch it to keyboard mode
+for (const ev of ['pointermove', 'pointerdown']) addEventListener(ev, () => keyed = null);
+
+// read aloud with the device's own voice: free, offline on most devices, and nobody's likeness.
+// One utterance per sentence, because Chrome cuts long ones off.
+let reading = 0;
+function hush() {
+  reading++; globalThis.speechSynthesis?.cancel();
+  for (const b of document.querySelectorAll('.aloud,#aloud')) { b.textContent = 'Read aloud'; b.setAttribute('aria-pressed', false); }
+}
+function readAloud(btn, text) {
+  const was = btn.getAttribute('aria-pressed') === 'true'; hush(); if (was) return;
+  const run = reading, parts = text.match(/[^.!?\n]+[.!?]*/g) ?? [];
+  btn.textContent = 'Stop reading'; btn.setAttribute('aria-pressed', true);
+  parts.forEach((p, i) => {
+    const u = new SpeechSynthesisUtterance(p.trim()); u.lang = 'en-US';
+    u.onerror = () => { if (run === reading) hush(); }; if (i === parts.length - 1) u.onend = u.onerror;
+    speechSynthesis.speak(u);
+  });
+}
+$('#aloud').hidden = !('speechSynthesis' in window);
+$('#aloud').onclick = e => readAloud(e.target, aboutText(active.userData.c));
+
+// the switches start from what the device itself asks for, and are remembered here
+const A11Y = { big: false, contrast: matchMedia('(prefers-contrast: more)').matches, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, ...store('a11y') };
+function applyA11y() { for (const k of ['big', 'contrast', 'calm']) document.body.classList.toggle(k, A11Y[k]); resize(); }
+for (const b of document.querySelectorAll('[data-a]')) { b.checked = A11Y[b.dataset.a]; b.onchange = () => { A11Y[b.dataset.a] = b.checked; store('a11y', A11Y); applyA11y(); }; }
+$('#accessLink').onclick = () => $('#access').showModal();
+applyA11y();
+
 // ---------- loop: everything eases toward a target (exponential damping) ----------
 const clock = new THREE.Clock(), sph = new THREE.Spherical(), camTo = new THREE.Vector3();
 const tPos = new THREE.Vector3(), tQuat = new THREE.Quaternion(), IDENT = new THREE.Quaternion();
@@ -1247,7 +1453,8 @@ const dampQ = (q, to, l, dt) => q.slerp(to, 1 - Math.exp(-l * dt));
 const dampS = (m, s, l, dt) => m.scale.setScalar(THREE.MathUtils.damp(m.scale.x, s, l, dt));
 const spinQ = new THREE.Quaternion(), camInv = new THREE.Quaternion(), eul = new THREE.Euler();
 renderer.setAnimationLoop(() => {
-  const dt = Math.min(clock.getDelta(), 0.05), now = performance.now();
+  const real = Math.min(clock.getDelta(), 0.05), now = performance.now();
+  const dt = A11Y.calm ? 2 : real;                      // less motion: one long step, so everything eased arrives at once
 
   // camera: intro dolly, then orbit around the shelf
   const intro = now > introAt, settled = now > introAt + 2500;
@@ -1262,18 +1469,16 @@ renderer.setAnimationLoop(() => {
   // hover: the book slides out of its slot and turns to show its cover
   if (state === 'shelf' && !dragged) {
     ray.setFromCamera(pointer, camera);
-    const hit = ray.intersectObjects(hitboxes)[0]?.object.userData.book ?? null;
+    const hit = keyed ?? ray.intersectObjects(hitboxes)[0]?.object.userData.book ?? null; // the arrow keys win until the mouse moves
     const shown = hit ?? disp.hit(ray) ?? (ray.intersectObject(plaque, true)[0] ? plaque : null); // a book, a model on display, the plaque
     if (hit !== hovered || shown !== disp.hovered && !hit) {
       hovered = hit; disp.hovered = hit ? null : shown; document.body.style.cursor = hit || shown === plaque || shown?.userData.tap ? 'pointer' : '';
       const pill = caption.querySelector('i'), line = caption.querySelector('span');
       if (hit) {
-        const c = hit.userData.c, want = c.status === 'wishlist', r = READ[c.title];
+        const c = hit.userData.c, want = c.status === 'wishlist';
         caption.querySelector('h3').textContent = c.title;
         pill.textContent = want ? 'Wishlist' : 'Owned'; pill.classList.toggle('want', want);
-        const prog = isReading(c) ? ' · Reading now' : r?.r.length ? ` · ${r.r.length}/${c.issues.length} read` : '';
-        const cost = c.price == null ? '' : want ? ` · up to ${money(c.price)}` : ` · ${money(c.price)}`, stars = note(c).stars ? ` · ${'★'.repeat(note(c).stars)}` : '';
-        line.textContent = [c.publisher, c.writer, c.year].filter(Boolean).join(' · ') + prog + stars + cost;
+        line.textContent = lineFor(c);
       } else if (shown) {
         caption.querySelector('h3').textContent = shown.userData.name;
         pill.textContent = shown.userData.pill ?? 'On display'; pill.classList.add('want'); line.textContent = shown.userData.note ?? '';
@@ -1309,7 +1514,7 @@ renderer.setAnimationLoop(() => {
   }
   const fillerDim = THREE.MathUtils.damp(fillerMats[0].userData.dim ?? 0, filtering() ? 1 : 0, 6, dt);
   for (const f of fillerMats) { f.userData.dim = fillerDim; f.color.copy(FILLER).multiplyScalar(1 - 0.8 * fillerDim); }
-  disp.update(dt);
+  disp.update(real);
 
   // lights off: dim the baked room and the LEDs, hand the books over to the torch
   nightK = THREE.MathUtils.damp(nightK, +night, 3, dt);
@@ -1343,8 +1548,8 @@ renderer.setAnimationLoop(() => {
   bokeh.uniforms.aperture.value = THREE.MathUtils.damp(bokeh.uniforms.aperture.value, state !== 'shelf' && state !== 'returning' ? 0.004 : 0, 4, dt);
   bokeh.enabled = bokeh.uniforms.aperture.value > 1e-5;
   depthCam.copy(camera, false); depthCam.layers.set(0);
-  grain.uniforms.time.value = (now / 1000) % 100;
-  composer.render(dt);
+  grain.enabled = !A11Y.calm; grain.uniforms.time.value = (now / 1000) % 100;
+  composer.render(real);
 });
 </script>
 </body>
